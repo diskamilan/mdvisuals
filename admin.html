@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f5f2ea">
+<title>Správa galerií | MD Visuals</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f5f2ea;--surface:#eee9df;--surface2:#e6dfd3;--text:#292b26;--muted:#70746a;--line:rgba(41,43,38,.14);--accent:#637b53;--font:'Space Grotesk',Arial,sans-serif}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font)}a{color:inherit;text-decoration:none}.wrap{width:min(1120px,calc(100% - 48px));margin:auto}.top{height:76px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}.brand{font-size:14px;font-weight:700;letter-spacing:.13em;text-transform:uppercase}.brand span{color:var(--accent)}.back{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}.back:hover{color:var(--accent)}.hero{padding:56px 0 32px}.eyebrow{color:var(--accent);font-size:10px;font-weight:700;letter-spacing:.18em;text-transform:uppercase}.hero h1{font-size:clamp(42px,6vw,68px);line-height:.96;letter-spacing:-.07em;margin:13px 0}.hero p{color:var(--muted);line-height:1.7;font-size:14px;max-width:700px}.layout{display:grid;grid-template-columns:1.05fr .95fr;gap:18px;align-items:start}.panel{background:var(--surface);border:1px solid var(--line);padding:25px}.panel h2{font-size:20px;margin:0 0 17px;letter-spacing:-.04em}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.field{display:flex;flex-direction:column;gap:7px}.field.full{grid-column:1/-1}.field label,.field-label{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}input[type=text],input[type=email]{width:100%;background:#eee9df;color:var(--text);border:1px solid var(--line);padding:13px 12px;font:13px var(--font);outline:none}input:focus{border-color:var(--accent)}.folder-picker{margin-top:2px;padding:26px;border:1px dashed rgba(99,123,83,.35);background:#fbf9f3;text-align:center}.folder-picker strong{display:block;font-size:15px;margin-bottom:7px}.folder-picker p{font-size:11px;color:var(--muted);margin:0 0 15px}.folder-picker input{max-width:100%;font:11px var(--font);color:var(--muted)}.picked{margin-top:11px;color:var(--accent);font-size:11px}.options{display:grid;gap:9px;margin:18px 0}.option{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--surface2);font-size:12px}.option input{accent-color:var(--accent)}.actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.button{border:0;background:var(--accent);color:#f5f2ea;padding:14px 17px;font:700 10px var(--font);letter-spacing:.1em;text-transform:uppercase;cursor:pointer}.button:hover{background:var(--text)}.button:disabled{opacity:.45;cursor:not-allowed}.secondary{border:1px solid var(--line);background:transparent;color:var(--text);padding:12px 14px;font:600 10px var(--font);letter-spacing:.08em;text-transform:uppercase;cursor:pointer}.secondary:hover{border-color:var(--accent);color:var(--accent)}.help{color:var(--muted);font-size:10px;line-height:1.6;margin:15px 0 0}.summary{display:none;margin-top:18px}.summary.visible{display:block}.summary-head{display:flex;justify-content:space-between;gap:14px;align-items:end;border-bottom:1px solid var(--line);padding-bottom:12px}.summary-head strong{font-size:14px}.summary-head span{color:var(--muted);font-size:10px}.album-list{display:grid;gap:9px;margin-top:12px}.album{display:flex;gap:12px;align-items:center;background:var(--surface2);padding:10px}.album img{width:58px;height:58px;object-fit:cover;background:#f5f2ea}.album strong{display:block;font-size:12px}.album small{display:block;color:var(--muted);margin-top:4px;font-size:10px}.status{display:none;margin-top:16px;padding:13px;background:#dfdacd;border-left:2px solid var(--accent);font-size:12px;line-height:1.65}.status.visible{display:block}.status code{color:var(--accent);font-weight:700;letter-spacing:.12em}.aside{position:sticky;top:18px}.flow{display:grid;gap:0;margin-top:8px}.flow-step{display:grid;grid-template-columns:30px 1fr;gap:12px;padding:14px 0;border-top:1px solid var(--line)}.flow-step b{color:var(--accent);font-size:11px}.flow-step strong{font-size:12px}.flow-step p{font-size:11px;color:var(--muted);line-height:1.6;margin:5px 0 0}.warning{padding:13px;background:#e2dccf;margin-top:18px;color:#5f6359;font-size:10px;line-height:1.65}.footer{padding:24px 0;color:var(--muted);font-size:10px;letter-spacing:.08em;text-transform:uppercase}@media(max-width:800px){.layout{grid-template-columns:1fr}.aside{position:static}}@media(max-width:560px){.wrap{width:calc(100% - 32px)}.top{height:64px}.hero{padding:40px 0 25px}.panel{padding:18px}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.folder-picker{padding:20px 12px}}
+</style>
+<style>
+.admin-tabs{display:flex;gap:8px;margin:8px 0 20px;border-bottom:1px solid var(--line);overflow:auto}.admin-tab{border:0;border-bottom:2px solid transparent;background:transparent;padding:13px 15px;color:var(--muted);font:700 10px var(--font);letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;cursor:pointer}.admin-tab.active{color:var(--accent);border-color:var(--accent)}.admin-view{display:none}.admin-view.active{display:block}.show-layout{display:grid;grid-template-columns:.9fr 1.1fr;gap:18px;align-items:start}.show-list{display:grid;gap:8px;margin-top:15px}.show-item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px;background:var(--surface2);border:1px solid transparent}.show-item.selected{border-color:var(--accent)}.show-item strong{display:block;font-size:12px}.show-item small{display:block;margin-top:4px;color:var(--muted);font-size:10px}.show-placeholder{padding:16px;background:#fbf9f3;color:var(--muted);font-size:11px;line-height:1.6}.show-upload{margin-top:16px}.show-upload[hidden]{display:none}.show-upload .folder-picker{margin-top:10px}.show-upload select,.show-form input{width:100%;background:#fbf9f3;color:var(--text);border:1px solid var(--line);padding:13px 12px;font:13px var(--font);outline:none}.show-upload select:focus,.show-form input:focus{border-color:var(--accent)}.album-admin{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:13px}.album-admin-card{display:flex;gap:10px;align-items:center;padding:9px;background:var(--surface2);min-width:0}.album-admin-card img{width:48px;height:48px;object-fit:cover;background:var(--bg)}.album-admin-card strong{display:block;font-size:11px;overflow-wrap:anywhere}.album-admin-card small{display:block;margin-top:3px;color:var(--muted);font-size:9px}.event-status{display:none;margin-top:14px;padding:12px;background:#dfdacd;border-left:2px solid var(--accent);font-size:11px;line-height:1.6}.event-status.visible{display:block}.event-status.error{border-color:#a7483e;background:#f0dfd9}.show-form{margin-bottom:18px}.show-form .actions{margin-top:15px}.show-note{margin-top:16px;padding:13px;background:#e2dccf;color:#5f6359;font-size:10px;line-height:1.6}@media(max-width:800px){.show-layout{grid-template-columns:1fr}}@media(max-width:560px){.album-admin{grid-template-columns:1fr}}
+<style>.admin-view.active.layout{display:grid}</style><style>
+.job-layout{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}.job-list-head{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px}.job-list-head .button{white-space:nowrap}.job-list{display:grid;gap:10px}.job-card{padding:16px;background:#fbf9f3;border:1px solid var(--line)}.job-card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.job-card h3{font-size:15px;margin:0;letter-spacing:-.03em}.job-client-line,.job-meta{color:var(--muted);font-size:10px;line-height:1.6;margin-top:6px}.job-badge{display:inline-flex;align-items:center;gap:6px;padding:6px 9px;border-radius:999px;font-size:9px;font-weight:700;letter-spacing:.06em;white-space:nowrap}.job-badge:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}.job-badge[data-status="new"]{color:#676d66;background:#e9e9e2}.job-badge[data-status="agreed"]{color:#416b8b;background:#e1ebef}.job-badge[data-status="scheduled"]{color:#66568d;background:#eae5f1}.job-badge[data-status="active"]{color:#9a681f;background:#f4ecd8}.job-badge[data-status="editing"]{color:#a45d36;background:#f4e5da}.job-badge[data-status="review"]{color:#397a70;background:#dfeee9}.job-badge[data-status="invoiced"]{color:#9b7023;background:#f3ecd6}.job-badge[data-status="paid"]{color:#4f7546;background:#e2ecdc}.job-progress{height:5px;background:#e5e1d8;border-radius:9px;overflow:hidden;margin:12px 0 6px}.job-progress span{display:block;height:100%;border-radius:inherit;background:var(--accent);transition:width .2s ease}.job-progress[data-status="paid"] span{background:#4f7546}.job-card-bottom{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:10px}.job-card-bottom small{color:var(--muted);font-size:9px}.job-card-bottom .secondary{padding:8px 10px}.job-form input,.job-form select,.job-form textarea{width:100%;background:#fbf9f3;color:var(--text);border:1px solid var(--line);padding:13px 12px;font:13px var(--font);outline:none}.job-form input:focus,.job-form select:focus,.job-form textarea:focus{border-color:var(--accent)}.job-form textarea{resize:vertical;line-height:1.5}.job-status-help{display:grid;grid-template-columns:auto 1fr;gap:9px;align-items:center;padding:10px;background:var(--surface2);font-size:10px;line-height:1.5;color:var(--muted)}.job-status-help p{margin:0}.job-editor-actions{display:flex;gap:10px;flex-wrap:wrap}.job-editor[hidden]{display:none}@media(max-width:800px){.job-layout{grid-template-columns:1fr}}
++</style></head>
+<body>
+<style>.site-page-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0}.site-page-tab{border:1px solid var(--line);background:transparent;padding:10px 13px;color:var(--muted);font:700 10px var(--font);letter-spacing:.06em;text-transform:uppercase;cursor:pointer}.site-page-tab.active{background:var(--accent);border-color:var(--accent);color:#fff}.site-photo-groups{display:grid;gap:23px}.site-photo-section{border-top:1px solid var(--line);padding-top:20px}.site-photo-section h3{font-size:15px;margin:0 0 12px}.site-photo-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.site-photo-card{min-width:0;background:#fbf9f3;border:1px solid var(--line);padding:10px}.site-photo-card img{display:block;width:100%;height:145px;object-fit:cover;background:var(--surface2)}.site-photo-card strong{display:block;margin:10px 0 8px;font-size:11px}.site-photo-card select{width:100%;padding:9px 8px;background:#fff;color:var(--text);border:1px solid var(--line);font:11px var(--font)}.site-photo-card .secondary{margin-top:8px;width:100%;padding:9px}.site-photo-card input{display:none}.site-photo-tools{display:grid;gap:7px}.site-editor-head{display:flex;align-items:center;justify-content:space-between;gap:18px}.site-upload-label{display:inline-flex;align-items:center;cursor:pointer;white-space:nowrap}.site-storage-note{margin-top:18px;padding:13px;background:#e2dccf;color:#5f6359;font-size:10px;line-height:1.65}.site-save-row{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-top:22px;padding-top:16px;border-top:1px solid var(--line)}@media(max-width:800px){.site-photo-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.site-editor-head{align-items:flex-start;flex-direction:column}.site-photo-grid{grid-template-columns:1fr}.site-photo-card img{height:210px}.site-save-row .button{width:100%}}</style>
+<header class="wrap top"><a class="brand" href="index.html">MD<span>Visuals</span></a><a class="back" href="index.html">← Zpět na web</a></header>
+<main class="wrap">
+<section class="hero"><div class="eyebrow">Interní správa · ukázkový portál</div><h1>Správa<br>MD Visuals.</h1><p>Upravuj fotografie na webu, zakládej klientské galerie a výstavy, nahrávej složky k Dog Shows a veď zakázky od první domluvy až po zaplacenou fakturu.</p></section>
+<nav class="admin-tabs" aria-label="Typ galerie"><button class="admin-tab" type="button" data-admin-tab="clientView">Klientské galerie</button><button class="admin-tab active" type="button" data-admin-tab="showView">Dog Shows</button><button class="admin-tab" type="button" data-admin-tab="jobView">Zakázky</button><button class="admin-tab" type="button" data-admin-tab="siteView">Upravit web</button></nav>
+<div class="layout admin-view" id="clientView">
+<section class="panel"><h2>1 / Informace o zakázce</h2>
+<div class="form-grid">
+<div class="field"><label for="galleryName">Název galerie</label><input id="galleryName" type="text" placeholder="Např. Psí portréty — Novákovi"></div>
+<div class="field"><label for="clientEmail">E-mail zákazníka</label><input id="clientEmail" type="email" placeholder="zakaznik@email.cz"></div>
+<div class="field full"><span class="field-label">2 / Vyber složku s fotografiemi</span><div class="folder-picker"><strong>Originály zůstávají v plném rozlišení</strong><p>Vyber jednu hlavní složku. Její podsložky se automaticky stanou alby.</p><input id="folderInput" type="file" webkitdirectory directory multiple accept="image/*"><div class="picked" id="folderStatus">Zatím není vybraná žádná složka.</div></div></div>
+<div class="field full"><span class="field-label">3 / Varianty pro zákazníka</span><div class="options"><label class="option"><input type="checkbox" checked disabled> Originál · plné rozlišení</label><label class="option"><input type="checkbox" checked id="makeWeb"> Web · maximálně 1 200 px</label><label class="option"><input type="checkbox" checked id="makeLarge"> Velká · maximálně 2 400 px</label><label class="option"><input type="checkbox" checked id="makePrint"> Plná · maximálně 4 000 px</label></div></div>
+<div class="field full"><div class="actions"><button class="button" id="createGallery" disabled>Vytvořit ukázkovou galerii</button><button class="secondary" id="clearSelection" type="button">Vymazat výběr</button></div><p class="help">Originál se nemění. Menší kopie se připraví vedle něj pro rychlé zobrazení a stažení.</p></div>
+</div>
+<div class="summary" id="summary"><div class="summary-head"><div><strong id="summaryTitle">Přehled zakázky</strong><br><span id="summaryMeta"></span></div><span id="totalSize"></span></div><div class="album-list" id="albumList"></div></div>
+<div class="status" id="status" aria-live="polite"></div>
+</section>
+<aside class="panel aside"><div class="eyebrow">Jak se obsah roztřídí</div><h2 style="margin-top:8px">Složka dovnitř.<br>Galerie připravená.</h2><div class="flow"><div class="flow-step"><b>01</b><div><strong>Hlavní složka = zakázka</strong><p>Název složky nebo zadaný název vytvoří jednu klientskou galerii.</p></div></div><div class="flow-step"><b>02</b><div><strong>Podsložky = alba</strong><p>Například „Závod“, „Portréty“ a „Zákulisí“ se rozdělí automaticky.</p></div></div><div class="flow-step"><b>03</b><div><strong>Originál + menší varianty</strong><p>Originál zůstane beze změny. Webové a velké soubory se vytvoří pro galerii a stažení.</p></div></div><div class="flow-step"><b>04</b><div><strong>Jedinečný kód pro zákazníka</strong><p>Ostrá verze vygeneruje kód, bezpečně ho přiřadí k zakázce a odešle na zadaný e-mail.</p></div></div></div><div class="warning"><strong>Ukázkový režim:</strong> klientské galerie se neodesílají na server. Dog Shows se ukládají jen v tomto prohlížeči a zatím se nezveřejňují na zákaznickém webu. Ostrý provoz bude potřebovat zabezpečené úložiště, přihlášení správce a propojení s webem.</div></aside>
+</div>
+<section class="admin-view active" id="showView">
+<div class="show-layout">
+<section class="panel">
+<div class="eyebrow">Dog Shows · kalendář</div><h2 style="margin-top:8px">Výstavy v kalendáři</h2>
+<p class="help" style="margin-top:-8px">Vytvoř výstavu jednou. Pak ji vyber a nahraj k ní všechny složky s fotografiemi.</p>
+<div id="showList" class="show-list"><div class="show-placeholder">Načítám výstavy…</div></div>
+<div class="show-upload" id="showUpload" hidden>
+<div class="field"><label for="showSelect">Vybraná výstava</label><select id="showSelect"><option value="">Vyber výstavu z kalendáře</option></select></div>
+<div class="folder-picker"><strong>Vyber hlavní složku výstavy</strong><p>Podsložky se rozdělí do samostatných složek galerie. Vyber jednou a nahraj všechna plemena najednou.</p><input id="showFolderInput" type="file" webkitdirectory directory multiple accept="image/jpeg,image/png,image/webp,image/avif"><div class="picked" id="showFolderStatus">Zatím není vybraná žádná složka.</div></div>
+<div class="album-admin" id="showAlbums"></div>
+<div class="options"><label class="option"><input type="checkbox" checked disabled> Originál · plné rozlišení</label><label class="option"><input type="checkbox" checked id="showMakeWeb"> Web · maximálně 1 200 px</label><label class="option"><input type="checkbox" checked id="showMakeLarge"> Velká · maximálně 2 400 px</label><label class="option"><input type="checkbox" checked id="showMakePrint"> Plná · maximálně 4 000 px</label></div>
+<div class="actions"><button class="button" id="uploadShowPhotos" type="button" disabled>Nahrát fotografie k výstavě</button><button class="secondary" id="clearShowFolder" type="button">Vymazat výběr</button></div>
+<div class="event-status" id="showUploadStatus" aria-live="polite"></div>
+</div>
+<div class="show-note"><strong>Automatické třídění:</strong> každá podsložka hlavní složky se v galerii stane samostatnou položkou, například „Border kolie / Kruh 8“. Uložené výstavy a fotky zatím zůstávají v tomto prohlížeči jako ukázka administrace.</div>
+</section>
+<section class="panel">
+<div class="eyebrow">Nová akce</div><h2 style="margin-top:8px">Přidat Dog Show</h2>
+<div class="form-grid show-form">
+<div class="field full"><label for="showName">Název výstavy</label><input id="showName" type="text" placeholder="Např. TrioCACIB Prague Expo Dog"></div>
+<div class="field"><label for="showCity">Město</label><input id="showCity" type="text" placeholder="Praha"></div>
+<div class="field"><label for="showVenue">Místo konání</label><input id="showVenue" type="text" placeholder="PVA EXPO Letňany"></div>
+<div class="field"><label for="showStart">Od</label><input id="showStart" type="date"></div>
+<div class="field"><label for="showEnd">Do</label><input id="showEnd" type="date"></div>
+<div class="field full actions"><button class="button" id="createShow" type="button">Přidat do kalendáře</button></div>
+</div>
+</section>
+</div>
+</section>
+<section class="admin-view" id="jobView">
+<div class="job-layout">
+<section class="panel">
+<div class="job-list-head"><div><div class="eyebrow">Klienti · projekty · fakturace</div><h2 style="margin:8px 0 0">Přehled zakázek</h2></div><button class="button" id="addJob" type="button">+ Přidat zakázku</button></div>
+<div id="jobNotice" class="event-status" aria-live="polite"></div>
+<div id="jobList" class="job-list"><div class="show-placeholder">Načítám zakázky…</div></div>
+</section>
+<section class="panel" id="jobEditor" hidden>
+<div class="eyebrow" id="jobEditorEyebrow">Nová zakázka</div><h2 style="margin-top:8px" id="jobEditorTitle">Údaje o zakázce</h2>
+<div class="form-grid job-form">
+<div class="field full"><label for="jobTitle">Název zakázky</label><input id="jobTitle" type="text" placeholder="Např. Reportáž z výstavy v Brně"></div>
+<div class="field"><label for="jobClient">Jméno klienta</label><input id="jobClient" type="text" placeholder="Jméno a příjmení"></div>
+<div class="field"><label for="jobEmail">E-mail</label><input id="jobEmail" type="email" placeholder="klient@email.cz"></div>
+<div class="field"><label for="jobPhone">Telefon</label><input id="jobPhone" type="tel" placeholder="+420"></div>
+<div class="field"><label for="jobService">Typ zakázky</label><select id="jobService"><option>Fotografování</option><option>Grafika / banner</option><option>Snowpark</option><option>Jiné</option></select></div>
+<div class="field"><label for="jobPrice">Dohodnutá cena (Kč)</label><input id="jobPrice" type="number" min="0" step="1" placeholder="Např. 4500"></div>
+<div class="field"><label for="jobDue">Termín</label><input id="jobDue" type="date"></div>
+<div class="field full"><label for="jobStatus">Stav zakázky</label><select id="jobStatus"><option value="new">Nová zakázka</option><option value="agreed">Domluveno s klientem</option><option value="scheduled">Termín potvrzen</option><option value="active">Probíhá focení / realizace</option><option value="editing">Zpracování</option><option value="review">Předáno klientovi</option><option value="invoiced">Faktura odeslána</option><option value="paid">Faktura zaplacena</option></select><div class="job-status-help" id="jobStatusHelp"></div></div>
+<div class="field full"><label for="jobNotes">Poznámky k zadání</label><textarea id="jobNotes" rows="4" placeholder="Rozsah práce, požadavky klienta, další domluva…"></textarea></div>
+<div class="field full"><div class="actions"><button class="button" id="saveJob" type="button">Uložit zakázku</button><button class="secondary" id="cancelJob" type="button">Zrušit</button></div></div>
+</div>
+</section>
+</div>
+</section>
+<section class="admin-view" id="siteView">
+<section class="panel site-editor">
+<div class="site-editor-head"><div><div class="eyebrow">Vzhled webu · fotografie</div><h2 style="margin:8px 0 0">Upravit fotky na webu</h2><p class="help">Nahraj fotky do knihovny a vyber, kde se mají zobrazit. Změny se ukládají v tomto prohlížeči.</p></div><label class="button site-upload-label" for="sitePhotoInput">+ Nahrát fotky</label><input id="sitePhotoInput" type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple hidden></div>
+<div class="site-storage-note"><strong>Jak to funguje:</strong> Fotky i jejich přiřazení se ukládají pouze do tohoto prohlížeče. Je to pracovní náhled editace; po připojení webu k hostingu bude potřeba doplnit sdílené online úložiště, aby se změny zobrazily všem návštěvníkům.</div>
+<div id="sitePhotoStatus" class="event-status" aria-live="polite"></div>
+<nav class="site-page-tabs" id="sitePageTabs" aria-label="Stránka webu"></nav>
+<div id="sitePhotoGroups" class="site-photo-groups"><div class="show-placeholder">Načítám místa pro fotografie…</div></div>
+<div class="site-save-row"><span class="help">Nejprve vyber fotky do jednotlivých míst, potom změny ulož.</span><button class="button" id="saveSitePhotos" type="button">Uložit změny na webu</button></div>
+</section>
+</section>
+</main><footer class="wrap footer">MD Visuals · správa galerií</footer>
+<script>
+const input=document.getElementById('folderInput');
+const createButton=document.getElementById('createGallery');
+const statusBox=document.getElementById('status');
+let imageFiles=[];
+let albums={};
+let preparedVariants=[];
+function formatSize(bytes){return bytes<1024*1024?(bytes/1024).toFixed(0)+' KB':(bytes/1024/1024).toFixed(1)+' MB'}
+function collectFiles(){
+ imageFiles=[...input.files].filter(file=>file.type.startsWith('image/'));
+ albums={};
+ for(const file of imageFiles){
+  const parts=file.webkitRelativePath.split('/');
+  const album=parts.length>2?parts.slice(1,-1).join(' / '):'Všechny fotografie';
+  (albums[album]??=[]).push(file);
+ }
+ const root=input.files[0]?.webkitRelativePath.split('/')[0]||'';
+ document.getElementById('folderStatus').textContent=imageFiles.length?`${root} · ${imageFiles.length} fotografií · ${formatSize(imageFiles.reduce((sum,file)=>sum+file.size,0))}`:'Ve složce nebyly nalezeny fotografie.';
+ if(imageFiles.length&&!document.getElementById('galleryName').value)document.getElementById('galleryName').value=root;
+ createButton.disabled=!imageFiles.length;
+ renderAlbums();
+}
+function renderAlbums(){
+ const list=document.getElementById('albumList');list.innerHTML='';
+ for(const [name,files] of Object.entries(albums)){
+  const row=document.createElement('div');row.className='album';
+  const preview=document.createElement('img');preview.src=URL.createObjectURL(files[0]);preview.alt='Ukázka alba '+name;
+  const text=document.createElement('div');const title=document.createElement('strong');title.textContent=name;const meta=document.createElement('small');meta.textContent=`${files.length} souborů · ${formatSize(files.reduce((sum,file)=>sum+file.size,0))}`;text.append(title,meta);
+  row.append(preview,text);list.append(row);
+ }
+ document.getElementById('summary').classList.toggle('visible',imageFiles.length>0);
+ document.getElementById('summaryTitle').textContent=document.getElementById('galleryName').value||'Přehled zakázky';
+ document.getElementById('summaryMeta').textContent=`${Object.keys(albums).length} alb · ${imageFiles.length} fotografií`;
+ document.getElementById('totalSize').textContent=formatSize(imageFiles.reduce((sum,file)=>sum+file.size,0));
+}
+input.addEventListener('change',collectFiles);
+document.getElementById('galleryName').addEventListener('input',()=>{if(imageFiles.length)renderAlbums()});
+document.getElementById('clearSelection').addEventListener('click',()=>{input.value='';imageFiles=[];albums={};preparedVariants=[];createButton.disabled=true;document.getElementById('folderStatus').textContent='Zatím není vybraná žádná složka.';document.getElementById('summary').classList.remove('visible');statusBox.classList.remove('visible')});
+function generateCode(){const chars='23456789ABCDEFGHJKLMNPQRSTUVWXYZ';const bytes=new Uint8Array(8);crypto.getRandomValues(bytes);return [...bytes].map(byte=>chars[byte%chars.length]).join('')}
+async function makeVariant(file,maxEdge){
+ const bitmap=await createImageBitmap(file);const scale=Math.min(1,maxEdge/Math.max(bitmap.width,bitmap.height));
+ if(scale===1){bitmap.close();return null}
+ const canvas=document.createElement('canvas');canvas.width=Math.round(bitmap.width*scale);canvas.height=Math.round(bitmap.height*scale);
+ canvas.getContext('2d',{alpha:false}).drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();
+ return await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.9));
+}
+createButton.addEventListener('click',async()=>{
+ const chosen=[['Web',1200,document.getElementById('makeWeb').checked],['Velká',2400,document.getElementById('makeLarge').checked],['Plná',4000,document.getElementById('makePrint').checked]].filter(item=>item[2]);
+ if(!imageFiles.length||!chosen.length){statusBox.textContent='Vyber složku s fotografiemi a alespoň jednu menší variantu.';statusBox.classList.add('visible');return}
+ createButton.disabled=true;statusBox.classList.add('visible');statusBox.textContent=`Připravuji varianty pro ${imageFiles.length} fotografií… Originály zůstávají beze změny.`;
+ let made=0;preparedVariants=[];
+ try{
+  for(const file of imageFiles){for(const [label,edge,enabled] of chosen){const blob=await makeVariant(file,edge);if(blob){const base=file.name.replace(/\.[^.]+$/, '');preparedVariants.push({name:`${base}-${edge}px.jpg`,blob,label});made++}}if(made%12===0)await new Promise(resolve=>setTimeout(resolve,0))}
+  const code=generateCode();const email=document.getElementById('clientEmail').value||'nedoplněný e-mail';
+  statusBox.replaceChildren();
+  const title=document.createElement('strong');title.textContent='Ukázková galerie je připravená.';
+  const summary=document.createElement('div');summary.textContent=`${Object.keys(albums).length} alb · ${imageFiles.length} originálů v plném rozlišení · ${made} menších variant připravených v prohlížeči.`;
+  const codeLine=document.createElement('div');codeLine.append('Ukázkový kód pro '+email+': ');const codeNode=document.createElement('code');codeNode.textContent=code;codeLine.append(codeNode);
+  const note=document.createElement('small');note.textContent='V ukázce se soubory neukládají a kód se neposílá e-mailem.';statusBox.append(title,summary,codeLine,note);
+ }catch(error){statusBox.textContent='Některý snímek se nepodařilo zpracovat. Zkus složku nahrát znovu nebo vyřaď poškozené soubory.'}
+ createButton.disabled=false;
+});
+
+// Dog Shows administration: create calendar events and attach a whole folder tree.
+const showViewTabs=[...document.querySelectorAll('[data-admin-tab]')];
+showViewTabs.forEach(tab=>tab.addEventListener('click',()=>{showViewTabs.forEach(item=>item.classList.toggle('active',item===tab));document.querySelectorAll('.admin-view').forEach(view=>view.classList.toggle('active',view.id===tab.dataset.adminTab))}));
+const showList=document.getElementById('showList');
+const showSelect=document.getElementById('showSelect');
+const showUpload=document.getElementById('showUpload');
+const showFolderInput=document.getElementById('showFolderInput');
+const showFolderStatus=document.getElementById('showFolderStatus');
+const showAlbums=document.getElementById('showAlbums');
+const showUploadButton=document.getElementById('uploadShowPhotos');
+const showUploadStatus=document.getElementById('showUploadStatus');
+let dogShowRecords=[];
+let dogShowFiles=[];
+let dogShowAlbums={};
+let selectedDogShowId='';
+let dogShowDbPromise;
+let dogShowMemoryFiles=[];
+let dogShowMemoryShows=[];
+let dogShowPreviewUrls=[];
+const brnoDemoShow={id:'brno-demo',name:'Vánoční národní výstava psů · Brno',city:'Brno',venue:'Výstaviště Brno',startDate:'2026-11-28',endDate:'2026-11-29',photoCount:0,albumCount:0,createdAt:'2026-11-28T08:00:00.000Z'};
+
+function openDogShowDb(){
+ if(!window.indexedDB)return Promise.reject(new Error('IndexedDB není dostupná'));
+ if(!dogShowDbPromise)dogShowDbPromise=new Promise((resolve,reject)=>{
+  const request=indexedDB.open('md-visuals-dog-shows-demo',3);
+  request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains('shows'))db.createObjectStore('shows',{keyPath:'id'});if(!db.objectStoreNames.contains('photos')){const photos=db.createObjectStore('photos',{keyPath:'id'});photos.createIndex('showId','showId',{unique:false})}if(!db.objectStoreNames.contains('jobs'))db.createObjectStore('jobs',{keyPath:'id'});if(!db.objectStoreNames.contains('siteMedia'))db.createObjectStore('siteMedia',{keyPath:'id'});if(!db.objectStoreNames.contains('siteSettings'))db.createObjectStore('siteSettings',{keyPath:'slot'})};
+  request.onsuccess=()=>{request.result.onversionchange=()=>request.result.close();resolve(request.result)};request.onerror=()=>reject(request.error||new Error('Databázi se nepodařilo otevřít'));request.onblocked=()=>reject(new Error('Databázi používá jiná otevřená záložka'));
+ });
+ return dogShowDbPromise;
+}
+function readDogShowRecords(storeName){return openDogShowDb().then(db=>new Promise((resolve,reject)=>{const request=db.transaction(storeName,'readonly').objectStore(storeName).getAll();request.onsuccess=()=>resolve(request.result||[]);request.onerror=()=>reject(request.error)}))}
+function writeDogShowRecords(storeName,records){return openDogShowDb().then(db=>new Promise((resolve,reject)=>{const tx=db.transaction(storeName,'readwrite');for(const record of records)tx.objectStore(storeName).put(record);tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error||new Error('Uložení se nezdařilo'));tx.onabort=()=>reject(tx.error||new Error('Uložení bylo přerušeno'))}))}
+function setShowStatus(message,isError=false){showUploadStatus.textContent=message;showUploadStatus.classList.toggle('visible',Boolean(message));showUploadStatus.classList.toggle('error',isError)}
+function eventDateLabel(show){const fmt=value=>value?new Intl.DateTimeFormat('cs-CZ',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(value+'T12:00:00Z')):'';const start=fmt(show.startDate),end=fmt(show.endDate);return start===end?start:`${start} – ${end}`}
+function renderDogShowAdmin(){
+ showList.innerHTML='';showSelect.innerHTML='<option value="">Vyber výstavu z kalendáře</option>';
+ if(!dogShowRecords.length){showList.innerHTML='<div class="show-placeholder">Zatím tu není žádná výstava. Vytvoř první akci ve formuláři vedle.</div>';showUpload.hidden=true;return}
+ dogShowRecords.sort((a,b)=>a.startDate.localeCompare(b.startDate));
+ for(const show of dogShowRecords){
+  const option=document.createElement('option');option.value=show.id;option.textContent=`${eventDateLabel(show)} · ${show.name}`;showSelect.append(option);
+  const row=document.createElement('div');row.className='show-item'+(show.id===selectedDogShowId?' selected':'');
+  const details=document.createElement('div');const title=document.createElement('strong');title.textContent=show.name;const meta=document.createElement('small');meta.textContent=`${eventDateLabel(show)} · ${show.city}${show.venue?' · '+show.venue:''} · ${show.photoCount||0} fotek`;details.append(title,meta);
+  const choose=document.createElement('button');choose.className='secondary';choose.type='button';choose.textContent=show.id===selectedDogShowId?'Vybráno':'Nahrát fotky';choose.addEventListener('click',()=>selectDogShow(show.id));row.append(details,choose);showList.append(row);
+ }
+ showSelect.value=selectedDogShowId;showUpload.hidden=!selectedDogShowId;
+}
+function selectDogShow(id){selectedDogShowId=id;showSelect.value=id;showUpload.hidden=false;renderDogShowAdmin();setShowStatus('');}
+async function loadDogShows(){try{dogShowRecords=await readDogShowRecords('shows');if(!dogShowRecords.some(show=>show.id===brnoDemoShow.id)){await writeDogShowRecords('shows',[brnoDemoShow]);dogShowRecords.push(brnoDemoShow)}}catch(error){dogShowRecords=[...dogShowMemoryShows];if(!dogShowRecords.some(show=>show.id===brnoDemoShow.id))dogShowRecords.push(brnoDemoShow);setShowStatus('Tento prohlížeč nepovolil trvalé lokální úložiště. V této ukázce budou výstavy dostupné jen do zavření stránky.',true)}renderDogShowAdmin()}
+document.getElementById('createShow').addEventListener('click',async()=>{
+ const name=document.getElementById('showName').value.trim(),city=document.getElementById('showCity').value.trim(),venue=document.getElementById('showVenue').value.trim(),startDate=document.getElementById('showStart').value,endDate=document.getElementById('showEnd').value||startDate;
+ if(!name||!city||!startDate){setShowStatus('Doplň název výstavy, město a datum začátku.',true);showUpload.hidden=false;return}
+ if(endDate<startDate){showUpload.hidden=false;setShowStatus('Datum konce nemůže být před začátkem výstavy.',true);return}
+ const show={id:crypto.randomUUID?crypto.randomUUID():'show-'+Date.now(),name,city,venue,startDate,endDate,photoCount:0,albumCount:0,createdAt:new Date().toISOString()};
+ let storedLocally=true;try{await writeDogShowRecords('shows',[show])}catch(error){storedLocally=false;dogShowMemoryShows.unshift(show)}
+ dogShowRecords.push(show);document.getElementById('showName').value='';document.getElementById('showCity').value='';document.getElementById('showVenue').value='';document.getElementById('showStart').value='';document.getElementById('showEnd').value='';selectDogShow(show.id);setShowStatus(storedLocally?`Výstava „${name}“ je přidaná do kalendáře. Teď k ní můžeš nahrát složky s fotkami.`:`Výstava „${name}“ je přidaná do kalendáře této ukázky. Po zavření stránky se smaže. Teď k ní můžeš nahrát složky s fotkami.`);
+});
+showSelect.addEventListener('change',()=>showSelect.value?selectDogShow(showSelect.value):(selectedDogShowId='',renderDogShowAdmin(),setShowStatus('')));
+function releaseDogShowPreviews(){dogShowPreviewUrls.forEach(url=>URL.revokeObjectURL(url));dogShowPreviewUrls=[]}
+function collectDogShowFiles(){
+ releaseDogShowPreviews();dogShowFiles=[...showFolderInput.files].filter(file=>file.type.startsWith('image/'));dogShowAlbums={};
+ for(const file of dogShowFiles){const parts=file.webkitRelativePath.split('/');const folder=parts.length>2?parts.slice(1,-1).join(' / '):'Fotografie bez podsložky';(dogShowAlbums[folder]??=[]).push(file)}
+ const root=showFolderInput.files[0]?.webkitRelativePath.split('/')[0]||'';const bytes=dogShowFiles.reduce((sum,file)=>sum+file.size,0);
+ showFolderStatus.textContent=dogShowFiles.length?`${root} · ${dogShowFiles.length} fotek ve ${Object.keys(dogShowAlbums).length} složkách · ${formatSize(bytes)}`:'Ve vybrané složce nebyly nalezeny podporované fotografie.';
+ showUploadButton.disabled=!dogShowFiles.length||!selectedDogShowId;renderDogShowAlbums();
+}
+function renderDogShowAlbums(){showAlbums.innerHTML='';for(const [name,files] of Object.entries(dogShowAlbums)){const card=document.createElement('div');card.className='album-admin-card';const img=document.createElement('img');const previewUrl=URL.createObjectURL(files[0]);dogShowPreviewUrls.push(previewUrl);img.src=previewUrl;img.alt='Náhled složky '+name;const info=document.createElement('div');const title=document.createElement('strong');title.textContent=name;const meta=document.createElement('small');meta.textContent=`${files.length} fotek · ${formatSize(files.reduce((sum,file)=>sum+file.size,0))}`;info.append(title,meta);card.append(img,info);showAlbums.append(card)}}
+showFolderInput.addEventListener('change',collectDogShowFiles);
+showSelect.addEventListener('change',()=>{showUploadButton.disabled=!dogShowFiles.length||!selectedDogShowId});
+document.getElementById('clearShowFolder').addEventListener('click',()=>{releaseDogShowPreviews();showFolderInput.value='';dogShowFiles=[];dogShowAlbums={};showAlbums.innerHTML='';showFolderStatus.textContent='Zatím není vybraná žádná složka.';showUploadButton.disabled=true;setShowStatus('')});
+async function makeDogShowVariant(file,maxEdge){const resized=await makeVariant(file,maxEdge);return resized||file}
+showUploadButton.addEventListener('click',async()=>{
+ const show=dogShowRecords.find(item=>item.id===selectedDogShowId);if(!show||!dogShowFiles.length)return;
+ const sizes=[['web',1200,document.getElementById('showMakeWeb').checked],['large',2400,document.getElementById('showMakeLarge').checked],['print',4000,document.getElementById('showMakePrint').checked]].filter(item=>item[2]);
+ if(!sizes.length){setShowStatus('Vyber alespoň jednu menší variantu souboru.',true);return}
+ showUploadButton.disabled=true;setShowStatus(`Připravuji fotografie a varianty… 0 z ${dogShowFiles.length}`);let prepared=[];
+ try{
+  for(let i=0;i<dogShowFiles.length;i++){
+   const file=dogShowFiles[i],parts=file.webkitRelativePath.split('/'),album=parts.length>2?parts.slice(1,-1).join(' / '):'Fotografie bez podsložky',variants={};
+   for(const [key,edge] of sizes)variants[key]=await makeDogShowVariant(file,edge);
+   prepared.push({id:crypto.randomUUID?crypto.randomUUID():`photo-${Date.now()}-${i}`,showId:show.id,album,name:file.name,relativePath:parts.slice(1).join('/'),original:file,variants,createdAt:new Date().toISOString()});
+   if((i+1)%8===0||i===dogShowFiles.length-1){setShowStatus(`Připravuji fotografie a varianty… ${i+1} z ${dogShowFiles.length}`);await new Promise(resolve=>setTimeout(resolve,0))}
+  }
+  try{for(let i=0;i<prepared.length;i+=25)await writeDogShowRecords('photos',prepared.slice(i,i+25));}
+  catch(error){dogShowMemoryFiles.push(...prepared);setShowStatus('Fotky jsou zpracované, ale prohlížeč nedovolil jejich trvalé uložení. Jsou dostupné pouze do zavření stránky.',true)}
+  show.photoCount=(show.photoCount||0)+prepared.length;show.albumCount=Object.keys(dogShowAlbums).length;try{await writeDogShowRecords('shows',[show])}catch(error){}
+  renderDogShowAdmin();if(!showUploadStatus.classList.contains('error'))setShowStatus(`Hotovo: ${prepared.length} fotografií z ${Object.keys(dogShowAlbums).length} složek je přiřazeno k výstavě „${show.name}“. Originály i zvolené varianty jsou připravené v lokální ukázce.`);
+ }catch(error){setShowStatus('Některou fotografii se nepodařilo zpracovat. Zkus JPG/PNG/WebP soubory nebo nahraj složku znovu.',true)}
+ showUploadButton.disabled=!dogShowFiles.length;
+});
+loadDogShows();
+
+// Manual client jobs and their progress from creation through a paid invoice.
+const jobList=document.getElementById('jobList');
+const jobEditor=document.getElementById('jobEditor');
+const jobNotice=document.getElementById('jobNotice');
+const jobStatusSelect=document.getElementById('jobStatus');
+const jobStatusHelp=document.getElementById('jobStatusHelp');
+let jobRecords=[];
+let jobMemoryRecords=[];
+let editingJobId='';
+const jobStages=[
+ {id:'new',label:'Nová zakázka',help:'Zakázka je založená. Čeká se na upřesnění zadání a první domluvu s klientem.'},
+ {id:'agreed',label:'Domluveno s klientem',help:'Je potvrzené zadání a rozsah práce. Doplň cenu a další důležité požadavky.'},
+ {id:'scheduled',label:'Termín potvrzen',help:'Klient potvrdil termín focení nebo realizace projektu.'},
+ {id:'active',label:'Probíhá focení / realizace',help:'Práce na zakázce právě probíhá.'},
+ {id:'editing',label:'Zpracování',help:'Probíhá výběr a úprava fotografií, grafiky nebo příprava výstupu.'},
+ {id:'review',label:'Předáno klientovi',help:'Výstup je u klienta ke kontrole, výběru nebo schválení.'},
+ {id:'invoiced',label:'Faktura odeslána',help:'Faktura je odeslaná a čeká se na její úhradu.'},
+ {id:'paid',label:'Faktura zaplacena',help:'Platba dorazila a zakázka je dokončená.'}
+];
+function setJobNotice(message,isError=false){jobNotice.textContent=message;jobNotice.classList.toggle('visible',Boolean(message));jobNotice.classList.toggle('error',isError)}
+function jobStage(id){return jobStages.find(stage=>stage.id===id)||jobStages[0]}
+function updateJobStatusHelp(){
+ const index=jobStages.findIndex(stage=>stage.id===jobStatusSelect.value),stage=jobStage(jobStatusSelect.value);
+ const badge=document.createElement('span');badge.className='job-badge';badge.dataset.status=stage.id;badge.textContent=`${index+1} / ${jobStages.length} · ${stage.label}`;
+ const help=document.createElement('p');help.textContent=stage.help;
+ jobStatusHelp.replaceChildren(badge,help);
+}
+function localJobDate(value){return value?new Intl.DateTimeFormat('cs-CZ',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(value+'T12:00:00Z')):''}
+function renderJobList(){
+ jobList.innerHTML='';jobRecords.sort((a,b)=>(b.updatedAt||b.createdAt).localeCompare(a.updatedAt||a.createdAt));
+ if(!jobRecords.length){jobList.innerHTML='<div class="show-placeholder">Zatím tu nejsou žádné zakázky. Přidej první ručně tlačítkem výše.</div>';return}
+ for(const job of jobRecords){
+  const stage=jobStage(job.status),index=jobStages.findIndex(item=>item.id===stage.id),card=document.createElement('article');card.className='job-card';
+  const top=document.createElement('div');top.className='job-card-top';const title=document.createElement('h3');title.textContent=job.title||'Zakázka bez názvu';const badge=document.createElement('span');badge.className='job-badge';badge.dataset.status=stage.id;badge.textContent=stage.label;top.append(title,badge);
+  const client=document.createElement('div');client.className='job-client-line';client.textContent=[job.clientName,job.email,job.phone].filter(Boolean).join(' · ')||'Bez kontaktních údajů';
+  const meta=document.createElement('div');meta.className='job-meta';meta.textContent=[job.service,job.price?`${Number(job.price).toLocaleString('cs-CZ')} Kč`:null,job.dueDate?`Termín: ${localJobDate(job.dueDate)}`:null].filter(Boolean).join(' · ');
+  const progress=document.createElement('div');progress.className='job-progress';progress.dataset.status=stage.id;const progressFill=document.createElement('span');progressFill.style.width=`${((index+1)/jobStages.length)*100}%`;progress.append(progressFill);
+  const progressText=document.createElement('small');progressText.textContent=`Fáze ${index+1} z ${jobStages.length} · ${stage.help}`;progressText.style.color='var(--muted)';progressText.style.fontSize='9px';
+  const bottom=document.createElement('div');bottom.className='job-card-bottom';const created=document.createElement('small');created.textContent=`Založeno ${localJobDate((job.createdAt||'').slice(0,10))}`;const edit=document.createElement('button');edit.className='secondary';edit.type='button';edit.textContent='Upravit zakázku';edit.addEventListener('click',()=>editJob(job.id));bottom.append(created,edit);
+  card.append(top,client);if(meta.textContent)card.append(meta);card.append(progress,progressText,bottom);if(job.notes){const note=document.createElement('div');note.className='job-meta';note.textContent=`Poznámka: ${job.notes}`;card.append(note)}jobList.append(card);
+ }
+}
+async function loadJobs(){try{jobRecords=await readDogShowRecords('jobs')}catch(error){jobRecords=[...jobMemoryRecords];setJobNotice('Trvalé úložiště není dostupné. Zakázky v této ukázce zůstanou jen do zavření stránky.',true)}renderJobList()}
+function resetJobForm(){editingJobId='';document.getElementById('jobEditorEyebrow').textContent='Nová zakázka';document.getElementById('jobEditorTitle').textContent='Údaje o zakázce';document.getElementById('saveJob').textContent='Uložit zakázku';document.getElementById('jobTitle').value='';document.getElementById('jobClient').value='';document.getElementById('jobEmail').value='';document.getElementById('jobPhone').value='';document.getElementById('jobService').selectedIndex=0;document.getElementById('jobPrice').value='';document.getElementById('jobDue').value='';document.getElementById('jobNotes').value='';jobStatusSelect.value='new';updateJobStatusHelp()}
+function editJob(id){const job=jobRecords.find(item=>item.id===id);if(!job)return;editingJobId=job.id;document.getElementById('jobEditorEyebrow').textContent='Upravit zakázku';document.getElementById('jobEditorTitle').textContent=job.title;document.getElementById('saveJob').textContent='Uložit změny';document.getElementById('jobTitle').value=job.title||'';document.getElementById('jobClient').value=job.clientName||'';document.getElementById('jobEmail').value=job.email||'';document.getElementById('jobPhone').value=job.phone||'';document.getElementById('jobService').value=job.service||'Fotografování';document.getElementById('jobPrice').value=job.price??'';document.getElementById('jobDue').value=job.dueDate||'';document.getElementById('jobNotes').value=job.notes||'';jobStatusSelect.value=job.status||'new';updateJobStatusHelp();jobEditor.hidden=false;jobEditor.scrollIntoView({behavior:'smooth',block:'start'})}
+document.getElementById('addJob').addEventListener('click',()=>{resetJobForm();jobEditor.hidden=false;setJobNotice('');jobEditor.scrollIntoView({behavior:'smooth',block:'start'})});
+document.getElementById('cancelJob').addEventListener('click',()=>{jobEditor.hidden=true;resetJobForm()});
+jobStatusSelect.addEventListener('change',updateJobStatusHelp);
+document.getElementById('saveJob').addEventListener('click',async()=>{
+ const title=document.getElementById('jobTitle').value.trim(),clientName=document.getElementById('jobClient').value.trim(),email=document.getElementById('jobEmail').value.trim();
+ if(!title||!clientName){setJobNotice('Vyplň alespoň název zakázky a jméno klienta.',true);return}
+ if(email&&!document.getElementById('jobEmail').checkValidity()){setJobNotice('Zkontroluj formát e-mailové adresy.',true);return}
+ const old=jobRecords.find(item=>item.id===editingJobId),record={id:editingJobId|| (crypto.randomUUID?crypto.randomUUID():`job-${Date.now()}`),title,clientName,email,phone:document.getElementById('jobPhone').value.trim(),service:document.getElementById('jobService').value,price:document.getElementById('jobPrice').value?Number(document.getElementById('jobPrice').value):null,dueDate:document.getElementById('jobDue').value,status:jobStatusSelect.value,notes:document.getElementById('jobNotes').value.trim(),createdAt:old?.createdAt||new Date().toISOString(),updatedAt:new Date().toISOString()};
+  try{await writeDogShowRecords('jobs',[record]);jobMemoryRecords=jobMemoryRecords.filter(item=>item.id!==record.id)}catch(error){jobMemoryRecords=jobMemoryRecords.filter(item=>item.id!==record.id);jobMemoryRecords.push(record)}
+  const index=jobRecords.findIndex(item=>item.id===record.id);if(index>=0)jobRecords[index]=record;else jobRecords.push(record);renderJobList();jobEditor.hidden=true;resetJobForm();setJobNotice(`Zakázka „${record.title}“ je uložená.`);
+});
+loadJobs();
+
+// Page-by-page photo editor shared with the public pages in this browser.
+const sitePhotoPages=[
+ {id:'home',label:'Úvodní stránka',slots:[
+  {slot:'home-hero',label:'Hlavní fotografie na úvodní stránce',defaultSrc:'https://images.unsplash.com/photo-1552053831-71594a27632d?auto=format&fit=crop&w=1400&q=85'},
+  {slot:'home-products',label:'Portfolio · Produkty',defaultSrc:'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=900&q=85'},
+  {slot:'home-sport',label:'Portfolio · Sport',defaultSrc:'https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=900&q=85'},
+  {slot:'home-animals',label:'Portfolio · Zvířata',defaultSrc:'https://images.unsplash.com/photo-1543466835-00a7907e9de1?auto=format&fit=crop&w=900&q=85'},
+  {slot:'home-snowparks',label:'Portfolio · Snowparky',defaultSrc:'https://images.unsplash.com/photo-1517299321609-52687d1bc55a?auto=format&fit=crop&w=900&q=85'},
+  {slot:'home-about',label:'Fotografie v sekci Za objektivem',defaultSrc:'assets/sony-alpha-7iii.png'}]},
+ {id:'products',label:'Produkty',slots:[
+  {slot:'products-hero',label:'Hlavní fotografie',defaultSrc:'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=900&q=85'},
+  {slot:'products-1',label:'Ukázková fotografie 1',defaultSrc:'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=900&q=85'},
+  {slot:'products-2',label:'Ukázková fotografie 2',defaultSrc:'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=85'},
+  {slot:'products-3',label:'Ukázková fotografie 3',defaultSrc:'https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&w=900&q=85'}]},
+ {id:'sport',label:'Sport',slots:[
+  {slot:'sport-hero',label:'Hlavní fotografie',defaultSrc:'https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=900&q=85'},
+  {slot:'sport-1',label:'Ukázková fotografie 1',defaultSrc:'https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=900&q=85'},
+  {slot:'sport-2',label:'Ukázková fotografie 2',defaultSrc:'https://images.unsplash.com/photo-1504450758481-7338eba7524a?auto=format&fit=crop&w=900&q=85'},
+  {slot:'sport-3',label:'Ukázková fotografie 3',defaultSrc:'https://images.unsplash.com/photo-1531415074968-036ba1b575da?auto=format&fit=crop&w=900&q=85'}]},
+ {id:'animals',label:'Zvířata',slots:[
+  {slot:'animals-hero',label:'Hlavní fotografie',defaultSrc:'https://images.unsplash.com/photo-1552053831-71594a27632d?auto=format&fit=crop&w=900&q=85'},
+  {slot:'animals-1',label:'Ukázková fotografie 1',defaultSrc:'https://images.unsplash.com/photo-1552053831-71594a27632d?auto=format&fit=crop&w=900&q=85'},
+  {slot:'animals-2',label:'Ukázková fotografie 2',defaultSrc:'https://images.unsplash.com/photo-1543466835-00a7907e9de1?auto=format&fit=crop&w=900&q=85'},
+  {slot:'animals-3',label:'Ukázková fotografie 3',defaultSrc:'https://images.unsplash.com/photo-1537151625747-768eb6cf92b2?auto=format&fit=crop&w=900&q=85'}]},
+ {id:'snowparks',label:'Snowparky',slots:[
+  {slot:'snowparks-hero',label:'Hlavní fotografie',defaultSrc:'https://images.unsplash.com/photo-1517299321609-52687d1bc55a?auto=format&fit=crop&w=900&q=85'},
+  {slot:'snowparks-1',label:'Ukázková fotografie 1',defaultSrc:'https://images.unsplash.com/photo-1517299321609-52687d1bc55a?auto=format&fit=crop&w=900&q=85'},
+  {slot:'snowparks-2',label:'Ukázková fotografie 2',defaultSrc:'https://images.unsplash.com/photo-1454496522488-7a8e488e8606?auto=format&fit=crop&w=900&q=85'},
+  {slot:'snowparks-3',label:'Ukázková fotografie 3',defaultSrc:'https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=900&q=85'}]}
+];
+const sitePageTabs=document.getElementById('sitePageTabs'),sitePhotoGroups=document.getElementById('sitePhotoGroups'),sitePhotoStatus=document.getElementById('sitePhotoStatus');
+let activeSitePage='home',siteMediaRecords=[],siteSettingsMap={},siteStagedAssignments={},siteMemoryMedia=[],siteMemorySettings={};
+let siteObjectUrls=[];
+const sitePhotoChannel='BroadcastChannel' in window?new BroadcastChannel('md-visuals-site-photos'):null;
+function setSitePhotoStatus(message,isError=false){sitePhotoStatus.textContent=message;sitePhotoStatus.classList.toggle('visible',Boolean(message));sitePhotoStatus.classList.toggle('error',isError)}
+function sitePhotoUrl(slot){const mediaId=siteStagedAssignments[slot.slot]??siteSettingsMap[slot.slot];const media=siteMediaRecords.find(item=>item.id===mediaId);return media?URL.createObjectURL(media.blob):slot.defaultSrc}
+function releaseSiteObjectUrls(){siteObjectUrls.forEach(url=>URL.revokeObjectURL(url));siteObjectUrls=[]}
+function renderSitePhotoEditor(){
+ releaseSiteObjectUrls();sitePageTabs.innerHTML='';
+ for(const page of sitePhotoPages){const tab=document.createElement('button');tab.type='button';tab.className='site-page-tab'+(page.id===activeSitePage?' active':'');tab.textContent=page.label;tab.addEventListener('click',()=>{activeSitePage=page.id;renderSitePhotoEditor()});sitePageTabs.append(tab)}
+ sitePhotoGroups.innerHTML='';const page=sitePhotoPages.find(item=>item.id===activeSitePage);if(!page)return;
+ const section=document.createElement('section');section.className='site-photo-section';const heading=document.createElement('h3');heading.textContent=page.label+' · fotky';section.append(heading);
+ const grid=document.createElement('div');grid.className='site-photo-grid';
+ for(const slot of page.slots){const card=document.createElement('article');card.className='site-photo-card';const image=document.createElement('img');image.src=sitePhotoUrl(slot);if(image.src.startsWith('blob:'))siteObjectUrls.push(image.src);image.alt=slot.label;
+  const title=document.createElement('strong');title.textContent=slot.label;const select=document.createElement('select');select.setAttribute('aria-label','Vybrat fotografii pro '+slot.label);const original=document.createElement('option');original.value='';original.textContent='Původní fotografie';select.append(original);
+  for(const media of siteMediaRecords){const option=document.createElement('option');option.value=media.id;option.textContent=media.name;select.append(option)}
+  const current=siteStagedAssignments[slot.slot]??siteSettingsMap[slot.slot]??'';select.value=current;
+  select.addEventListener('change',()=>{siteStagedAssignments[slot.slot]=select.value;image.src=select.value?URL.createObjectURL(siteMediaRecords.find(item=>item.id===select.value).blob):slot.defaultSrc;if(image.src.startsWith('blob:'))siteObjectUrls.push(image.src);setSitePhotoStatus('Výběr je připravený. Ulož změny tlačítkem dole.');});
+  const tools=document.createElement('div');tools.className='site-photo-tools';const upload=document.createElement('button');upload.type='button';upload.className='secondary';upload.textContent='Nahrát náhradní fotku';upload.addEventListener('click',()=>{const picker=document.createElement('input');picker.type='file';picker.accept='image/jpeg,image/png,image/webp,image/avif';picker.addEventListener('change',async()=>{const file=picker.files?.[0];if(!file)return;const record={id:crypto.randomUUID?crypto.randomUUID():`site-${Date.now()}`,name:file.name,blob:file.slice(0,file.size,file.type),type:file.type,updatedAt:new Date().toISOString()};try{await writeDogShowRecords('siteMedia',[record])}catch(error){siteMemoryMedia=siteMemoryMedia.filter(item=>item.id!==record.id);siteMemoryMedia.push(record)}siteMediaRecords=siteMediaRecords.filter(item=>item.id!==record.id);siteMediaRecords.push(record);siteStagedAssignments[slot.slot]=record.id;renderSitePhotoEditor();setSitePhotoStatus(`Fotka „${file.name}“ je vybraná. Ulož změny tlačítkem dole.`)});picker.click()});tools.append(select,upload);card.append(image,title,tools);grid.append(card)
+ }
+ section.append(grid);sitePhotoGroups.append(section);
+}
+async function loadSitePhotoEditor(){try{siteMediaRecords=await readDogShowRecords('siteMedia');const settings=await readDogShowRecords('siteSettings');siteSettingsMap=Object.fromEntries(settings.map(item=>[item.slot,item.mediaId]));siteStagedAssignments={...siteSettingsMap}}catch(error){siteMediaRecords=[...siteMemoryMedia];siteSettingsMap={...siteMemorySettings};siteStagedAssignments={...siteSettingsMap};setSitePhotoStatus('Prohlížeč nepovolil trvalé úložiště. Fotky budou dostupné jen do zavření stránky.',true)}renderSitePhotoEditor()}
+document.getElementById('sitePhotoInput').addEventListener('change',async event=>{const files=[...event.target.files].filter(file=>file.type.startsWith('image/'));if(!files.length)return;const records=files.map(file=>({id:crypto.randomUUID?crypto.randomUUID():`site-${Date.now()}-${Math.random()}`,name:file.name,blob:file.slice(0,file.size,file.type),type:file.type,updatedAt:new Date().toISOString()}));try{for(let i=0;i<records.length;i+=20)await writeDogShowRecords('siteMedia',records.slice(i,i+20))}catch(error){siteMemoryMedia.push(...records)}siteMediaRecords.push(...records);renderSitePhotoEditor();setSitePhotoStatus(`Do knihovny bylo přidáno ${records.length} fotek. Teď je můžeš vybrat u jednotlivých míst na webu.`);event.target.value=''});
+document.getElementById('saveSitePhotos').addEventListener('click',async()=>{const records=[];for(const page of sitePhotoPages)for(const slot of page.slots){const mediaId=siteStagedAssignments[slot.slot]??siteSettingsMap[slot.slot];records.push({slot:slot.slot,mediaId:mediaId||''})}try{const db=await openDogShowDb();await new Promise((resolve,reject)=>{const tx=db.transaction('siteSettings','readwrite'),store=tx.objectStore('siteSettings');for(const record of records)record.mediaId?store.put(record):store.delete(record.slot);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error('Uložení se nezdařilo'));tx.onabort=()=>reject(tx.error||new Error('Uložení bylo přerušeno'))});siteSettingsMap={...siteStagedAssignments};siteMemorySettings={...siteSettingsMap};sitePhotoChannel?.postMessage('reload');setSitePhotoStatus('Změny jsou uložené. Otevřené stránky v tomto prohlížeči se obnoví automaticky.')}catch(error){for(const record of records)record.mediaId?siteMemorySettings[record.slot]=record.mediaId:delete siteMemorySettings[record.slot];siteSettingsMap={...siteMemorySettings};setSitePhotoStatus('Uložení do prohlížeče se nepodařilo. Zkus menší soubory nebo jiný prohlížeč.',true)}});
+loadSitePhotoEditor();
+</script>
+</body></html>
