@@ -384,6 +384,7 @@ const sitePhotoPages=[
 const sitePageTabs=document.getElementById('sitePageTabs'),sitePhotoGroups=document.getElementById('sitePhotoGroups'),sitePhotoStatus=document.getElementById('sitePhotoStatus');
 let activeSitePage='home',siteMediaRecords=[],siteSettingsMap={},siteStagedAssignments={};
 let siteHeroCaption='Zvířata · venkovní portrét',siteHeroCaptionReady=false;
+let categoryGalleries={},categoryGalleryReady=false,categoryGalleryBusy=false;
 const sitePhotoChannel='BroadcastChannel' in window?new BroadcastChannel('md-visuals-site-photos'):null;
 function setSitePhotoStatus(message,isError=false){sitePhotoStatus.textContent=message;sitePhotoStatus.classList.toggle('visible',Boolean(message));sitePhotoStatus.classList.toggle('error',isError)}
 function sitePhotoUrl(slot){const key=siteStagedAssignments[slot.slot]??siteSettingsMap[slot.slot];const media=siteMediaRecords.find(item=>item.key===key);return media?.url||slot.defaultSrc}
@@ -410,11 +411,34 @@ function renderSitePhotoEditor(){
    save.addEventListener('click',async()=>{save.disabled=true;try{const result=await siteApi(`${siteAdminApiBase}?api=hero-caption`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({caption:siteHeroCaption})});siteHeroCaption=result.caption;input.value=siteHeroCaption;sitePhotoChannel?.postMessage('reload');setSitePhotoStatus('Popisek je uložený online. Návštěvníkům se zobrazí při otevření nebo obnovení stránky.')}catch(error){setSitePhotoStatus(error.message,true)}finally{save.disabled=false}});
    editor.append(label,input,hint,save);card.append(editor);
   }
+  if(page.id!=='home'&&!slot.slot.endsWith('-hero')){
+   const gallery=categoryGalleries[page.id]||(categoryGalleries[page.id]={hidden:[],added:[]});
+   const hidden=gallery.hidden.includes(slot.slot);if(hidden){image.style.opacity='.4';title.textContent+=' · odstraněno'}
+   const toggle=document.createElement('button');toggle.type='button';toggle.className='secondary';toggle.textContent=hidden?'Vrátit fotku do galerie':'Odstranit z galerie';toggle.disabled=!categoryGalleryReady||categoryGalleryBusy;
+   toggle.addEventListener('click',()=>{gallery.hidden=hidden?gallery.hidden.filter(id=>id!==slot.slot):[...gallery.hidden,slot.slot];renderSitePhotoEditor();setSitePhotoStatus('Změna galerie je připravená. Klikni na Uložit galerii.')});card.append(toggle);
+  }
   grid.append(card)
  }
+ if(page.id!=='home')renderCategoryGalleryEditor(page,grid,section);
  section.append(grid);sitePhotoGroups.append(section);
 }
+function galleryPhotoId(){return globalThis.crypto?.randomUUID?.()||`gallery-${Date.now()}-${Math.random().toString(36).slice(2,10)}`}
+function renderCategoryGalleryEditor(page,grid,section){
+ const gallery=categoryGalleries[page.id]||(categoryGalleries[page.id]={hidden:[],added:[]});
+ for(const entry of gallery.added){
+  const media=siteMediaRecords.find(item=>item.key===entry.key);const card=document.createElement('article');card.className='site-photo-card';
+  if(media?.url){const image=document.createElement('img');image.src=media.url;image.alt=media.name||'Fotografie galerie';card.append(image)}
+  const title=document.createElement('strong');title.textContent=media?safePhotoName(media.name):'Fotografie není dostupná';const remove=document.createElement('button');remove.type='button';remove.className='secondary';remove.textContent='Odstranit z galerie';remove.disabled=!categoryGalleryReady||categoryGalleryBusy;remove.addEventListener('click',()=>{gallery.added=gallery.added.filter(item=>item.id!==entry.id);renderSitePhotoEditor();setSitePhotoStatus('Změna galerie je připravená. Klikni na Uložit galerii.')});card.append(title,remove);grid.append(card);
+ }
+ const controls=document.createElement('div');controls.style.cssText='display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:18px 0';
+ const select=document.createElement('select');select.setAttribute('aria-label','Vyber fotku z knihovny');const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent='Vyber fotku z knihovny';select.append(placeholder);for(const media of siteMediaRecords){const option=document.createElement('option');option.value=media.key;option.textContent=safePhotoName(media.name);select.append(option)}
+ const add=document.createElement('button');add.type='button';add.className='secondary';add.textContent='Přidat vybranou fotku';add.disabled=!categoryGalleryReady||categoryGalleryBusy;add.addEventListener('click',()=>{if(!select.value){setSitePhotoStatus('Nejdřív vyber fotku z knihovny.',true);return}if(gallery.added.length>=100){setSitePhotoStatus('Do galerie lze přidat nejvýše 100 dalších fotek.',true);return}gallery.added.push({id:galleryPhotoId(),key:select.value});renderSitePhotoEditor();setSitePhotoStatus('Fotka je připravená. Klikni na Uložit galerii.')});
+ const upload=document.createElement('button');upload.type='button';upload.className='secondary';upload.textContent='Nahrát a přidat fotky';upload.disabled=!categoryGalleryReady||categoryGalleryBusy;upload.addEventListener('click',()=>{const picker=document.createElement('input');picker.type='file';picker.accept='image/jpeg,image/png,image/webp,image/avif';picker.multiple=true;picker.addEventListener('change',async()=>{const files=[...picker.files].filter(file=>file.type.startsWith('image/'));if(!files.length)return;if(gallery.added.length+files.length>100){setSitePhotoStatus('Do galerie lze přidat nejvýše 100 dalších fotek.',true);return}let count=0;categoryGalleryBusy=true;renderSitePhotoEditor();try{for(const file of files){const record=await uploadSitePhoto(file);siteMediaRecords.push(record);gallery.added.push({id:galleryPhotoId(),key:record.key});count++;setSitePhotoStatus(`Nahráno ${count} z ${files.length} fotek…`)}renderSitePhotoEditor();setSitePhotoStatus('Fotky jsou připravené. Klikni na Uložit galerii.')}catch(error){setSitePhotoStatus(`${error.message} Připravené fotky ulož tlačítkem Uložit galerii.`,true)}finally{categoryGalleryBusy=false;renderSitePhotoEditor()}});picker.click()});
+ const save=document.createElement('button');save.type='button';save.className='secondary';save.textContent='Uložit galerii';save.disabled=!categoryGalleryReady||categoryGalleryBusy;save.addEventListener('click',async()=>{categoryGalleryBusy=true;renderSitePhotoEditor();try{const result=await siteApi(`${siteAdminApiBase}?api=category-galleries`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({categories:categoryGalleries})});categoryGalleries=result.categories;sitePhotoChannel?.postMessage('reload');renderSitePhotoEditor();setSitePhotoStatus('Galerie je uložená online. Návštěvníkům se zobrazí po otevření nebo obnovení stránky.')}catch(error){setSitePhotoStatus(error.message,true)}finally{categoryGalleryBusy=false;renderSitePhotoEditor()}});
+ controls.append(select,add,upload,save);section.append(controls);
+}
 const siteAdminApiBase=location.pathname;
+async function loadCategoryGalleries(){try{const data=await siteApi(`${siteAdminApiBase}?api=category-galleries`);if(!data.categories||typeof data.categories!=='object')throw new Error('Galerie se nepodařilo načíst.');categoryGalleries=data.categories;categoryGalleryReady=true;renderSitePhotoEditor()}catch(error){categoryGalleryReady=false;renderSitePhotoEditor();setSitePhotoStatus(error.message,true)}}
 async function loadSiteHeroCaption(){try{const data=await siteApi(`${siteAdminApiBase}?api=hero-caption`);if(typeof data.caption!=='string')throw new Error('Popisek se nepodařilo načíst.');siteHeroCaption=data.caption;siteHeroCaptionReady=true;renderSitePhotoEditor()}catch(error){siteHeroCaptionReady=false;renderSitePhotoEditor();setSitePhotoStatus(error.message,true)}}
 async function loadSitePhotoEditor(){try{const [mediaData,settingsData]=await Promise.all([siteApi(`${siteAdminApiBase}?api=site-media`),siteApi(`${siteAdminApiBase}?api=site-photos`)]);siteMediaRecords=mediaData.media||[];siteSettingsMap=settingsData.slots||{};siteStagedAssignments={...siteSettingsMap};renderSitePhotoEditor();setSitePhotoStatus('Online úložiště je připojené. Fotky můžeš upravovat pro všechny návštěvníky.')}catch(error){siteMediaRecords=[];siteSettingsMap={};siteStagedAssignments={};renderSitePhotoEditor();setSitePhotoStatus(error.message,true)}}
 async function uploadSitePhoto(file){if(file.size>25*1024*1024)throw new Error('Fotka může mít nejvýše 25 MB.');const result=await siteApi(`${siteAdminApiBase}?api=site-media`,{method:'POST',headers:{'content-type':file.type,'x-file-name':encodeURIComponent(file.name)},body:file});return result.media}
@@ -422,5 +446,7 @@ document.getElementById('sitePhotoInput').addEventListener('change',async event=
 document.getElementById('saveSitePhotos').addEventListener('click',async()=>{const button=document.getElementById('saveSitePhotos');button.disabled=true;try{const saved=await siteApi(`${siteAdminApiBase}?api=site-photos`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({slots:siteStagedAssignments})});siteSettingsMap=saved.slots||{};siteStagedAssignments={...siteSettingsMap};sitePhotoChannel?.postMessage('reload');setSitePhotoStatus('Změny jsou uložené online. Návštěvníkům se zobrazí při otevření nebo obnovení stránky.')}catch(error){setSitePhotoStatus(error.message,true)}finally{button.disabled=false}});
 loadSitePhotoEditor();
 loadSiteHeroCaption();
+loadCategoryGalleries();
 </script>
 </body></html>
+

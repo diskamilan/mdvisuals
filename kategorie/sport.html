@@ -41,4 +41,51 @@ document.querySelectorAll('[data-close-pricing]').forEach(button=>button.addEven
 pricingModal.addEventListener('click', event=>{ if(event.target===pricingModal) closePricing(); });
 document.addEventListener('keydown', event=>{ if(event.key==='Escape' && pricingModal.classList.contains('open')) closePricing(); });
 </script>
-<script>async function loadSitePhotoOverrides(){try{const response=await fetch('/api/site-photos',{cache:'no-store'});if(!response.ok)return;const data=await response.json();for(const [slot,src] of Object.entries(data.slots||{})){const img=document.querySelector(`[data-site-photo="${CSS.escape(slot)}"]`);if(img&&typeof src==='string')img.src=src}}catch(error){/* Default images remain available if the online service is unavailable. */}}loadSitePhotoOverrides();if('BroadcastChannel' in window){const channel=new BroadcastChannel('md-visuals-site-photos');channel.onmessage=()=>loadSitePhotoOverrides()}</script></body></html>
+<script>
+const categoryGalleryName = 'sport';
+const categoryGalleryAlt = 'Sportovní fotografie';
+function renderCategoryGallery(galleries){
+  const gallery=document.querySelector('.gallery');
+  if(!gallery)return;
+  const settings=galleries?.[categoryGalleryName];
+  const hidden=new Set(Array.isArray(settings?.hidden)?settings.hidden:[]);
+  for(const tile of gallery.querySelectorAll('.tile:not([data-added-photo])')){
+    const slot=tile.querySelector('img[data-site-photo]')?.dataset.sitePhoto;
+    tile.hidden=hidden.has(slot);
+  }
+  gallery.querySelectorAll('.tile[data-added-photo]').forEach(tile=>tile.remove());
+  for(const photo of Array.isArray(settings?.added)?settings.added:[]){
+    if(!photo || typeof photo.url!=='string')continue;
+    let url;
+    try{url=new URL(photo.url,location.origin)}catch{continue}
+    if(url.origin!==location.origin || !url.pathname.startsWith('/media/'))continue;
+    const tile=document.createElement('div');
+    tile.className='tile';
+    tile.dataset.addedPhoto='';
+    const img=document.createElement('img');
+    img.src=url.href;
+    img.alt=categoryGalleryAlt;
+    img.loading='lazy';
+    img.decoding='async';
+    tile.append(img);
+    gallery.append(tile);
+  }
+}
+async function loadSitePhotoOverrides(){
+  try{
+    const response=await fetch('/api/site-photos',{cache:'no-store'});
+    if(!response.ok)return;
+    const data=await response.json();
+    for(const [slot,src] of Object.entries(data.slots||{})){
+      const img=document.querySelector(`[data-site-photo="${CSS.escape(slot)}"]`);
+      if(img&&typeof src==='string')img.src=src;
+    }
+    renderCategoryGallery(data.categoryGalleries);
+  }catch(error){/* Default images remain available if the online service is unavailable. */}
+}
+loadSitePhotoOverrides();
+if('BroadcastChannel' in window){
+  const channel=new BroadcastChannel('md-visuals-site-photos');
+  channel.onmessage=()=>loadSitePhotoOverrides();
+}
+</script></body></html>

@@ -1,9 +1,13 @@
 const SETTINGS_KEY = "metadata/site-photo-settings.json";
+const CATEGORY_GALLERIES_KEY = "metadata/site-category-galleries.json";
 const HERO_CAPTION_KEY = "metadata/home-hero-caption.json";
 const DEFAULT_HERO_CAPTION = "Zvířata · venkovní portrét";
 const MEDIA_PREFIX = "site-media/";
 const MAX_IMAGE_BYTES = 25 * 1024 * 1024;
 const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/avif"]);
+const GALLERY_CATEGORIES = ["products", "sport", "animals", "snowparks"];
+const MEDIA_KEY_PATTERN = /^site-media\/[0-9a-f-]+\.(jpg|png|webp|avif)$/i;
+const GALLERY_ID_PATTERN = /^[a-z0-9-]{1,80}$/i;
 const ALLOWED_SLOTS = new Set([
   "home-hero", "home-products", "home-sport", "home-animals", "home-snowparks", "home-about",
   "products-hero", "products-1", "products-2", "products-3",
@@ -99,6 +103,36 @@ async function readHeroCaption(bucket) {
   return value.caption;
 }
 
+function normalizeCategoryGalleries(categories) {
+  if (!categories || typeof categories !== "object" || Array.isArray(categories)) throw new Error("Invalid categories");
+  if (Object.keys(categories).some(category => !GALLERY_CATEGORIES.includes(category))) throw new Error("Invalid category");
+  const result = {};
+  for (const category of GALLERY_CATEGORIES) {
+    const gallery = categories[category] ?? { hidden: [], added: [] };
+    if (!gallery || typeof gallery !== "object" || Array.isArray(gallery) || !Array.isArray(gallery.hidden) || !Array.isArray(gallery.added) || gallery.hidden.length > 3 || gallery.added.length > 100) throw new Error("Invalid gallery");
+    const hidden = new Set();
+    for (const slot of gallery.hidden) {
+      if (typeof slot !== "string" || ![1, 2, 3].some(number => slot === `${category}-${number}`) || hidden.has(slot)) throw new Error("Invalid hidden slot");
+      hidden.add(slot);
+    }
+    const ids = new Set();
+    const added = gallery.added.map(item => {
+      if (!item || typeof item !== "object" || typeof item.id !== "string" || !GALLERY_ID_PATTERN.test(item.id) || ids.has(item.id) || typeof item.key !== "string" || !MEDIA_KEY_PATTERN.test(item.key)) throw new Error("Invalid added photo");
+      ids.add(item.id);
+      return { id: item.id, key: item.key };
+    });
+    result[category] = { hidden: [...hidden], added };
+  }
+  return result;
+}
+
+async function readCategoryGalleries(bucket) {
+  const object = await bucket.get(CATEGORY_GALLERIES_KEY);
+  if (!object) return normalizeCategoryGalleries({});
+  const value = await object.json();
+  return normalizeCategoryGalleries(value?.categories);
+}
+
 function mimeExtension(type) {
   return ({ "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/avif": "avif" })[type] || "";
 }
@@ -144,6 +178,30 @@ async function handleAdminApi(request, env, url) {
   if (request.method === "GET" && action === "site-photos") {
     try { return json(await readSettings(env.MEDIA)); }
     catch { return missingStorage(); }
+  }
+
+  if (request.method === "GET" && action === "category-galleries") {
+    try { return json({ categories: await readCategoryGalleries(env.MEDIA) }); }
+    catch { return json({ error: "Galerie kategorií se nepodařilo načíst." }, 503); }
+  }
+
+  if (request.method === "POST" && action === "category-galleries") {
+    if (!sameOrigin(request)) return json({ error: "Požadavek musí přijít z tohoto webu." }, 403);
+    let categories;
+    try {
+      const input = await request.json();
+      categories = normalizeCategoryGalleries(input?.categories);
+    } catch { return json({ error: "Neplatný výběr fotografií v kategoriích." }, 400); }
+    try {
+      const keys = new Set(Object.values(categories).flatMap(gallery => gallery.added.map(photo => photo.key)));
+      for (const key of keys) {
+        if (!(await env.MEDIA.head(key))) return json({ error: "Některá vybraná fotka už neexistuje." }, 400);
+      }
+      await env.MEDIA.put(CATEGORY_GALLERIES_KEY, JSON.stringify({ categories, updatedAt: new Date().toISOString() }), {
+        httpMetadata: { contentType: "application/json; charset=utf-8", cacheControl: "no-store" },
+      });
+      return json({ ok: true, categories });
+    } catch { return missingStorage(); }
   }
 
   if (request.method === "GET" && action === "hero-caption") {
@@ -252,6 +310,13 @@ async function handlePublicPhotos(env) {
     }
     const result = { slots };
     try { result.heroCaption = await readHeroCaption(env.MEDIA); } catch { /* Keep the default caption if storage is unavailable. */ }
+    try {
+      const categories = await readCategoryGalleries(env.MEDIA);
+      result.categoryGalleries = Object.fromEntries(Object.entries(categories).map(([category, gallery]) => [category, {
+        hidden: gallery.hidden,
+        added: gallery.added.map(photo => ({ ...photo, url: `/media/${photo.key.split("/").map(encodeURIComponent).join("/")}` })),
+      }]));
+    } catch { /* Keep the original galleries if their settings cannot be read. */ }
     return json(result, 200, { "access-control-allow-origin": "*" });
   } catch {
     return json({ slots: {} });
