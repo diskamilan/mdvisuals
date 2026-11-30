@@ -187,6 +187,8 @@ async function loadSitePhotoOverrides(){
     if(!response.ok)return;
     const data=await response.json();
     for(const [slot,src] of Object.entries(data.slots||{})){const img=document.querySelector(`[data-site-photo="${CSS.escape(slot)}"]`);if(img&&typeof src==='string')img.src=src}
+    const caption=document.querySelector('.hero-image .image-label');
+    if(caption&&typeof data.heroCaption==='string'){caption.textContent=data.heroCaption;caption.hidden=!data.heroCaption}
   }catch(error){/* Default site images remain available if the online service is unavailable. */}
 }
 loadSitePhotoOverrides();

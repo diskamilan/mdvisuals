@@ -1,4 +1,6 @@
 const SETTINGS_KEY = "metadata/site-photo-settings.json";
+const HERO_CAPTION_KEY = "metadata/home-hero-caption.json";
+const DEFAULT_HERO_CAPTION = "Zvířata · venkovní portrét";
 const MEDIA_PREFIX = "site-media/";
 const MAX_IMAGE_BYTES = 25 * 1024 * 1024;
 const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/avif"]);
@@ -89,6 +91,14 @@ async function readSettings(bucket) {
   }
 }
 
+async function readHeroCaption(bucket) {
+  const object = await bucket.get(HERO_CAPTION_KEY);
+  if (!object) return DEFAULT_HERO_CAPTION;
+  const value = await object.json();
+  if (!value || typeof value.caption !== "string") throw new Error("Invalid caption");
+  return value.caption;
+}
+
 function mimeExtension(type) {
   return ({ "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/avif": "avif" })[type] || "";
 }
@@ -134,6 +144,27 @@ async function handleAdminApi(request, env, url) {
   if (request.method === "GET" && action === "site-photos") {
     try { return json(await readSettings(env.MEDIA)); }
     catch { return missingStorage(); }
+  }
+
+  if (request.method === "GET" && action === "hero-caption") {
+    try { return json({ caption: await readHeroCaption(env.MEDIA) }); }
+    catch { return json({ error: "Popisek se nepodařilo načíst." }, 503); }
+  }
+
+  if (request.method === "POST" && action === "hero-caption") {
+    if (!sameOrigin(request)) return json({ error: "Požadavek musí přijít z tohoto webu." }, 403);
+    let input;
+    try { input = await request.json(); } catch { return json({ error: "Neplatná data." }, 400); }
+    if (!input || typeof input.caption !== "string" || input.caption.length > 100 || /[\u0000-\u001f\u007f]/.test(input.caption)) {
+      return json({ error: "Popisek může mít nejvýše 100 znaků a musí být na jednom řádku." }, 400);
+    }
+    const caption = input.caption.trim();
+    try {
+      await env.MEDIA.put(HERO_CAPTION_KEY, JSON.stringify({ caption, updatedAt: new Date().toISOString() }), {
+        httpMetadata: { contentType: "application/json; charset=utf-8", cacheControl: "no-store" },
+      });
+      return json({ ok: true, caption });
+    } catch { return missingStorage(); }
   }
 
   if (request.method === "POST" && action === "site-media") {
@@ -219,7 +250,9 @@ async function handlePublicPhotos(env) {
         slots[slot] = `/media/${key.split("/").map(encodeURIComponent).join("/")}`;
       }
     }
-    return json({ slots }, 200, { "access-control-allow-origin": "*" });
+    const result = { slots };
+    try { result.heroCaption = await readHeroCaption(env.MEDIA); } catch { /* Keep the default caption if storage is unavailable. */ }
+    return json(result, 200, { "access-control-allow-origin": "*" });
   } catch {
     return json({ slots: {} });
   }
