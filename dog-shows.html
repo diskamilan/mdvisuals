@@ -88,7 +88,7 @@
   .toast { bottom: calc(170px + env(safe-area-inset-bottom, 0px)); max-width: calc(100% - 24px); text-align: center; }
   .site-footer { line-height: 1.8; overflow-wrap: anywhere; }
 }
-</style><link rel="stylesheet" href="assets/cookie-notice.css"><script defer src="assets/cookie-notice.js"></script></head>
+</style><link rel="stylesheet" href="assets/cookie-notice.css"><script defer src="assets/cookie-notice.js"></script><link rel="stylesheet" href="assets/contact-form.css"><script src="assets/contact-form.js" defer></script></head>
 <body>
 <header class="wrap top"><a class="brand" href="index.html">MD<span>Visuals</span></a><nav class="top-links"><a href="index.html#portfolio">Portfolio</a><a href="index.html#kontakt">Kontakt</a><button class="cart-open" id="openCartTop">Košík <span id="cartCountTop">0</span></button></nav></header>
 <main class="wrap">
@@ -133,3 +133,4 @@ function showToast(message){const toast=document.getElementById('toast');toast.t
 document.getElementById('openCart').addEventListener('click',openCart);document.getElementById('openCartTop').addEventListener('click',openCart);document.getElementById('closeCart').addEventListener('click',closeCart);document.getElementById('cartModal').addEventListener('click',event=>{if(event.target.id==='cartModal')closeCart()});document.addEventListener('keydown',event=>{if(event.key==='Escape'){closeCart();closeLightbox()}if(document.getElementById('lightbox').classList.contains('open')){if(event.key==='ArrowLeft'){event.preventDefault();stepLightbox(-1)}if(event.key==='ArrowRight'){event.preventDefault();stepLightbox(1)}}});document.getElementById('lightboxClose').addEventListener('click',closeLightbox);document.getElementById('lightboxPrev').addEventListener('click',()=>stepLightbox(-1));document.getElementById('lightboxNext').addEventListener('click',()=>stepLightbox(1));document.getElementById('lightboxSelect').addEventListener('click',toggleLightboxSelection);document.getElementById('lightboxImage').addEventListener('contextmenu',event=>event.preventDefault());document.getElementById('lightboxImage').addEventListener('dragstart',event=>event.preventDefault());document.getElementById('lightbox').addEventListener('click',event=>{if(event.target.id==='lightbox')closeLightbox()});document.getElementById('buyNow').addEventListener('click',()=>{if(selected.size)addSelected(true);else openCart()});document.getElementById('checkoutButton').addEventListener('click',()=>showToast('Ukázkový e-shop: platební brána bude doplněna při spuštění.'));
 renderEvents('2026-11');updateBar();
 </script></body></html>
+
