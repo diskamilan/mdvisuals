@@ -3,7 +3,7 @@
   const script = document.currentScript;
   const assetBase = new URL('.', script.src);
   const pageBase = new URL('../', assetBase);
-  const endpoint = pageBase.protocol === 'file:' ? 'https://mdvisuals.cz/api/contact' : new URL('api/contact', pageBase).href;
+  const endpoint = 'https://formsubmit.co/ajax/diskamilan@gmail.com';
   const privacyUrl = new URL('cookies.html#kontaktni-formular', pageBase).href;
   let opener = null;
   let sending = false;
@@ -87,10 +87,11 @@
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 20000);
     try {
-      const response = await fetch(endpoint, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload), signal: controller.signal });
+      const response = await fetch(endpoint, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: payload.name, email: payload.email, message: payload.message, _honey: payload.website, _subject: 'Nový dotaz z webu MD Visuals', _template: 'table', _url: 'https://mdvisuals.cz/' }), signal: controller.signal });
       let result;
       try { result = await response.json(); } catch { throw new Error('Odeslání se nepodařilo potvrdit. Zkuste to prosím později.'); }
-      if (!response.ok || result?.ok !== true) throw new Error(result?.error || 'Zprávu se nepodařilo odeslat. Zkuste to prosím později.');
+      if (!response.ok || ![true, 'true'].includes(result?.success)) throw new Error('Zprávu se nepodařilo odeslat. Zkuste to prosím později.');
+      if (/activat|confirm.*(?:email|form)/i.test(String(result.message || ''))) throw new Error('Odesílání zpráv ještě není aktivované. Zkuste to prosím později.');
       form.reset();
       status.textContent = 'Děkuji, zpráva byla přijata. Odpovím vám na uvedený e-mail.';
       submit.textContent = 'Odeslat další zprávu';

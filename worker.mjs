@@ -343,70 +343,9 @@ async function handleMedia(request, env, url) {
   }
 }
 
-const CONTACT_DESTINATION = 'diskamilan@gmail.com';
-const CONTACT_LIMIT_BYTES = 32768;
-const contactAttempts = new Map();
-
-function contactOrigin(request) {
-  const origin = request.headers.get('origin');
-  if (!origin) return { allowed: true, headers: {} };
-  const allowed = ['https://mdvisuals.cz', 'https://www.mdvisuals.cz', 'https://mdvisuals.diskamilan.workers.dev', 'null'].includes(origin);
-  return { allowed, headers: allowed ? { 'access-control-allow-origin': origin, 'vary': 'Origin' } : {} };
-}
-
-async function handleContact(request) {
-  const cors = contactOrigin(request);
-  const reply = (data, status = 200, extra = {}) => json(data, status, { ...cors.headers, ...extra });
-  if (!cors.allowed) return reply({ error: 'Formulář odešlete prosím přímo z webu MD Visuals.' }, 403);
-  if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...cors.headers, 'access-control-allow-methods': 'POST, OPTIONS', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '600' } });
-  if (request.method !== 'POST') return reply({ error: 'Použijte kontaktní formulář.' }, 405, { allow: 'POST, OPTIONS' });
-  if (!(request.headers.get('content-type') || '').toLowerCase().startsWith('application/json')) return reply({ error: 'Neplatný formát zprávy.' }, 415);
-  if (Number(request.headers.get('content-length')) > CONTACT_LIMIT_BYTES) return reply({ error: 'Zpráva je příliš dlouhá.' }, 413);
-  let input;
-  try {
-    const reader = request.body?.getReader();
-    if (!reader) return reply({ error: 'Vyplňte prosím formulář.' }, 400);
-    const chunks = []; let length = 0;
-    while (true) { const { done, value } = await reader.read(); if (done) break; length += value.byteLength; if (length > CONTACT_LIMIT_BYTES) { await reader.cancel(); return reply({ error: 'Zpráva je příliš dlouhá.' }, 413); } chunks.push(value); }
-    const bytes = new Uint8Array(length); let offset = 0; for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
-    input = JSON.parse(new TextDecoder().decode(bytes));
-  } catch { return reply({ error: 'Zprávu se nepodařilo načíst.' }, 400); }
-  if (!input || typeof input !== 'object' || Array.isArray(input)) return reply({ error: 'Vyplňte prosím formulář.' }, 400);
-  if (typeof input.website === 'string' && input.website.trim()) return reply({ ok: true });
-  const name = typeof input.name === 'string' ? input.name.trim() : '';
-  const email = typeof input.email === 'string' ? input.email.trim() : '';
-  const message = typeof input.message === 'string' ? input.message.trim() : '';
-  if (name.length < 2 || name.length > 100 || /[\u0000-\u001f\u007f]/.test(name)) return reply({ error: 'Zadejte prosím své jméno (2 až 100 znaků).' }, 400);
-  if (email.length > 254 || !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(email) || /[\u0000-\u001f\u007f]/.test(email)) return reply({ error: 'Zadejte prosím platnou e-mailovou adresu.' }, 400);
-  if (message.length < 10 || message.length > 5000 || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(message)) return reply({ error: 'Zpráva musí mít 10 až 5 000 znaků.' }, 400);
-  const now = Date.now();
-  const ip = request.headers.get('cf-connecting-ip') || 'unknown';
-  const bucket = contactAttempts.get(ip);
-  if (bucket && bucket.until > now && bucket.count >= 3) return reply({ error: 'Odeslali jste několik zpráv za sebou. Zkuste to prosím znovu za minutu.' }, 429, { 'retry-after': '60' });
-  for (const [key, value] of contactAttempts) if (value.until <= now) contactAttempts.delete(key);
-  if (contactAttempts.size > 2000) contactAttempts.delete(contactAttempts.keys().next().value);
-  contactAttempts.set(ip, bucket && bucket.until > now ? { count: bucket.count + 1, until: bucket.until } : { count: 1, until: now + 60000 });
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 12000);
-  try {
-    const response = await fetch(`https://formsubmit.co/ajax/${CONTACT_DESTINATION}`, {
-      method: 'POST', signal: controller.signal,
-      headers: { 'content-type': 'application/json', accept: 'application/json' },
-      body: JSON.stringify({ name, email, message, _subject: 'Nový dotaz z webu MD Visuals', _template: 'table', _url: 'https://mdvisuals.cz/' }),
-    });
-    let data;
-    try { data = await response.json(); } catch { return reply({ error: 'Odesílání je dočasně nedostupné. Zkuste to prosím později.' }, 502); }
-    if (!response.ok || ![true, 'true'].includes(data?.success)) return reply({ error: 'Zprávu se nepodařilo odeslat. Zkuste to prosím později.' }, 502);
-    if (/activat|confirm.*(?:email|form)/i.test(String(data.message || ''))) return reply({ error: 'Odesílání zpráv ještě není aktivované. Zkuste to prosím později.' }, 503);
-    return reply({ ok: true });
-  } catch { return reply({ error: 'Zprávu se nepodařilo odeslat. Vyplněný text zůstal zachovaný, zkuste to prosím později.' }, 502); }
-  finally { clearTimeout(timeout); }
-}
-
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (url.pathname === "/api/contact") return handleContact(request);
     if (url.pathname === "/api/site-photos" && request.method === "GET") return handlePublicPhotos(env);
     if (url.pathname.startsWith("/media/")) return handleMedia(request, env, url);
     if (url.pathname === "/admin.html" || url.pathname === "/admin") {
