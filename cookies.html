@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5f2ea">
   <title>Cookies a soukromí | MD Visuals</title>
-  <link rel="stylesheet" href="assets/cookie-notice.css">
+  <link rel="stylesheet" href="assets/cookie-notice.css?v=20261130-ga1">
   <style>
     :root{--ink:#292b26;--paper:#f5f2ea;--accent:#637b53;--muted:#5f6359;--line:rgba(41,43,38,.14)}
     *{box-sizing:border-box}
@@ -57,7 +57,7 @@
       <h2>Co používáme na tomto webu</h2>
       <h3>Provoz a zabezpečení</h3>
       <p>Web běží na službách Cloudflare. Přístup do administrace je chráněn pomocí Cloudflare Access, která při přihlašování pracuje s ověřovacími údaji a cookies potřebnými pro přístup.</p>
-      <p>Informaci o zavření upozornění ukládáme do místního úložiště prohlížeče pod názvem <code>mdvisuals-cookie-notice-v1</code>. Zůstává v něm do smazání dat webu nebo změny této funkce.</p>
+      <p>Vaši volbu souhlasu či odmítnutí statistik ukládáme do místního úložiště pod názvem <code>mdvisuals-consent-v2</code> na 180 dní. Jde o nezbytné zapamatování nastavení. Starší potvrzení informační lišty nepovažujeme za souhlas s měřením.</p>
       <h3>Klientská galerie a zakázky</h3>
       <p>Kontaktní údaje zákazníka, stav zakázky a soubory zakázky ukládáme do chráněného úložiště Cloudflare. Používáme je pro vyřízení zakázky, předání výstupů a provozní zprávy. Interní poznámky nejsou součástí klientské galerie. Přístupový kód nesdílejte s dalšími osobami.</p>
       <p>Po zadání kódu uložíme nezbytnou přihlašovací cookie <code>__Host-md-client</code> na nejvýše 8 hodin. Zajišťuje soukromý přístup ke konkrétní zakázce. Odstraní se tlačítkem Odhlásit se v galerii; nový přístupový kód zruší předchozí přihlášení.</p>
@@ -67,8 +67,12 @@
       <p>Připojení Gmailu používá oprávnění odesílat zprávy a ověřit e-mailovou adresu provozovatele. Přihlašovací údaje k propojení ukládáme do chráněné části serveru Cloudflare. Provozovatel může připojení odvolat v administraci nebo ve svém účtu Google.</p>
       <h3>Údaje v ukázkové části administrace</h3>
       <p>Ukázková část administrace ukládá některá data do databáze IndexedDB ve vašem prohlížeči. Tato data zůstávají v daném prohlížeči a jejich odstranění může smazat i uložený obsah administrace.</p>
-      <h3>Statistiky a reklama</h3>
-      <p>V současném kódu webu nejsou záměrně zapojeny nástroje pro analytické ani marketingové sledování. Před jejich případným zavedením upravíme nastavení souhlasu a tyto informace.</p>
+      <h3 id="statistiky">Statistiky návštěvnosti — Google Analytics</h3>
+      <p>Pouze na základě vašeho dobrovolného souhlasu používáme Google Analytics 4 společnosti Google k přehledu o návštěvnosti, zdrojích návštěv a prohlížených veřejných stránkách. Bez souhlasu se analytická značka nenačte a tento web do Analytics žádná měření neposílá. Odmítnutí nemá vliv na dostupnost webu ani jeho služeb.</p>
+      <p>Po souhlasu se společnosti Google předávají technické údaje o zařízení a prohlížeči, zobrazené veřejné stránce a zdroji návštěvy. Při spojení je zpracovávána také IP adresa. Do měření záměrně neposíláme obsah formulářů, jména, e-maily, přístupové kódy, údaje zakázek ani soukromé soubory. Parametry a části adres za otazníkem či křížkem z adresy měřené stránky odstraňujeme. Administraci a samostatná soukromá rozhraní neměříme.</p>
+      <p>Analytics používá cookies <code>_ga</code> a <code>_ga_*</code> pro rozlišení návštěv a relací. Jejich životnost nastavujeme nejvýše na 180 dní. Uchování uživatelských údajů a událostí v Analytics je nastavené na 2 měsíce; souhrnné statistické přehledy mohou zůstat dostupné déle.</p>
+      <p>Reklamní personalizaci a funkci Google Signals nezapínáme. Data mohou být zpracovávána také mimo Evropský hospodářský prostor v rámci infrastruktury společnosti Google a jejích mechanismů pro mezinárodní předávání údajů. Podrobnosti najdete v <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer">informacích Googlu o datech z partnerských webů</a> a <a href="https://policies.google.com/privacy/frameworks" target="_blank" rel="noopener noreferrer">právních rámcích předávání dat</a>.</p>
+      <p>Souhlas můžete kdykoli změnit nebo odvolat tlačítkem <strong>Nastavení cookies</strong> v patičce. Po odmítnutí odstraníme analytické cookies a zastavíme další měření na tomto webu. Odvolání nemění zákonnost předchozího zpracování. Již odeslané údaje se změnou volby automaticky neodstraní; s žádostí o uplatnění vašich práv se můžete obrátit na provozovatele.</p>
     </section>
 
     <section class="section">
@@ -87,7 +91,7 @@
     <section class="section">
       <h2>Jak údaje spravovat</h2>
       <p>Cookies i další data webu můžete prohlížet nebo odstranit v nastavení svého prohlížeče. Smazání může způsobit odhlášení z administrace nebo odstranění dat uložených pouze v prohlížeči.</p>
-      <button class="notice-open" type="button" data-cookie-notice-open>Zobrazit informace o cookies</button>
+      <button class="notice-open" type="button" data-cookie-notice-open>Nastavení cookies</button>
     </section>
 
     <section class="section">
@@ -99,6 +103,6 @@
     <div class="note"><p>Web a jeho služby se dále připravují. Tyto informace budeme doplňovat podle skutečně používaných funkcí.</p></div>
   </main>
   <footer class="wrap footer"><span>MD Visuals</span><a href="index.html">Zpět na úvod</a></footer>
-  <script src="assets/cookie-notice.js" defer></script>
+  <script src="assets/cookie-notice.js?v=20261130-ga1" defer></script>
 </body>
 </html>

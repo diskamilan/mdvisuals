@@ -1,52 +1,21 @@
-.md-cookie-notice[hidden], .md-cookie-reopen[hidden] { display: none !important; }
-.md-cookie-notice {
-  position: fixed;
-  z-index: 100;
-  left: 22px;
-  bottom: 22px;
-  width: min(440px, calc(100% - 44px));
-  max-height: calc(100vh - 44px);
-  overflow: auto;
-  padding: 22px;
-  border: 1px solid rgba(41, 43, 38, .16);
-  background: #f5f2ea;
-  color: #292b26;
-  box-shadow: 0 12px 44px rgba(0, 0, 0, .2);
-  font-family: 'Space Grotesk', Arial, sans-serif;
-  text-align: left;
-}
-.md-cookie-notice h2 { margin: 0 0 8px; font-size: 19px; line-height: 1.25; letter-spacing: -.03em; }
-.md-cookie-notice p { margin: 0; color: #50564c; font-size: 13px; line-height: 1.6; }
-.md-cookie-notice a { color: #405638; text-decoration: underline; text-underline-offset: 3px; }
-.md-cookie-notice button {
-  display: inline-block;
-  margin-top: 16px;
-  padding: 12px 19px;
-  border: 1px solid #526b43;
-  background: #526b43;
-  color: #fff;
-  font: 700 11px 'Space Grotesk', Arial, sans-serif;
-  letter-spacing: .08em;
-  text-transform: uppercase;
-  cursor: pointer;
-}
-.md-cookie-notice button:hover { background: #292b26; border-color: #292b26; }
-.md-cookie-notice :is(a, button):focus-visible, .md-cookie-reopen:focus-visible { outline: 3px solid #2766a9; outline-offset: 3px; }
-.md-cookie-reopen {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  letter-spacing: inherit;
-  text-align: left;
-  text-transform: inherit;
-  cursor: pointer;
-}
-.md-cookie-reopen:hover { text-decoration: underline; }
-@media (max-width: 560px) {
-  .md-cookie-notice { left: 12px; bottom: 12px; width: calc(100% - 24px); max-height: calc(100vh - 24px); padding: 18px; }
-  .md-cookie-notice p { font-size: 15px; }
-  .md-cookie-notice button { min-height: 44px; width: 100%; font-size: 13px; }
-  .md-cookie-reopen { min-height: 44px; }
-}
+.md-cookie-notice[hidden],.md-cookie-reopen[hidden],#md-cookie-preferences[hidden]{display:none!important}
+.md-cookie-notice{box-sizing:border-box;position:fixed;z-index:1000;left:22px;bottom:22px;width:min(520px,calc(100% - 44px));max-height:calc(100dvh - 44px);overflow:auto;padding:24px;border:1px solid rgba(41,43,38,.18);background:#f5f2ea;color:#292b26;box-shadow:0 12px 44px rgba(0,0,0,.2);font-family:'Space Grotesk',Arial,sans-serif;text-align:left}
+.md-cookie-notice h2{margin:0 0 10px;font-size:21px;line-height:1.25;letter-spacing:-.03em}
+.md-cookie-notice p{margin:0;color:#50564c;font-size:15px;line-height:1.6}
+.md-cookie-notice a{color:#405638;text-decoration:underline;text-underline-offset:3px}
+.md-cookie-notice button{box-sizing:border-box;display:inline-block;min-height:44px;padding:12px 14px;border:1px solid #526b43;background:#526b43;color:#fff;font:700 14px 'Space Grotesk',Arial,sans-serif;line-height:1.35;cursor:pointer;letter-spacing:normal;text-transform:none}
+.md-cookie-notice button:hover{background:#292b26;border-color:#292b26}
+.md-cookie-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0 12px}
+.md-cookie-actions button{margin:0;width:100%}
+.md-cookie-notice .md-cookie-settings{background:transparent;color:#405638;border-color:#526b43;margin:0}
+.md-cookie-notice .md-cookie-settings:hover{background:#e4eadf}
+#md-cookie-preferences{border-top:1px solid rgba(41,43,38,.18);margin-top:16px;padding-top:12px}
+.md-cookie-option{display:flex;align-items:center;gap:10px;min-height:44px;margin:4px 0;color:#292b26;font-size:15px;line-height:1.45;cursor:pointer}
+.md-cookie-option input{flex:0 0 auto;width:20px;height:20px;margin:0;accent-color:#526b43}
+#md-cookie-preferences>button{margin-top:14px}
+.md-cookie-notice :is(a,button,input):focus-visible,.md-cookie-reopen:focus-visible{outline:3px solid #2766a9;outline-offset:3px}
+.md-cookie-reopen{padding:0;border:0;background:transparent;color:inherit;font:inherit;letter-spacing:inherit;text-align:left;text-transform:inherit;cursor:pointer}
+.md-cookie-reopen:hover{text-decoration:underline}
+.md-cookie-status{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-width:560px){.md-cookie-notice{left:12px;bottom:12px;width:calc(100% - 24px);max-height:calc(100dvh - 24px);padding:18px}.md-cookie-actions{gap:10px}.md-cookie-notice button{font-size:14px;padding:12px 10px}.md-cookie-reopen{min-height:44px}}
+@media(max-width:360px){.md-cookie-actions{grid-template-columns:1fr}}
