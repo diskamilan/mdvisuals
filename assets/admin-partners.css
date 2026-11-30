@@ -1,0 +1,27 @@
+.partners-editor{margin-top:24px}
+.partners-editor h2{margin-bottom:12px}
+.partners-editor p{font-size:16px;line-height:1.6;color:var(--muted)}
+.partners-editor label{display:block;font-size:14px;line-height:1.5;font-weight:600;margin-bottom:6px}
+.partners-editor input[type=text],.partners-editor input[type=url]{display:block;width:100%;min-height:44px;background:var(--bg);color:var(--text);border:1px solid var(--line);padding:11px 12px;font:16px var(--font);outline-offset:3px}
+.partners-editor input:focus-visible,.partners-editor button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.partners-editor .secondary,.partners-editor .button{min-height:44px;font-size:13px;letter-spacing:.04em}
+.partners-editor button:disabled{opacity:.5;cursor:not-allowed}
+.partners-editor .partners-intro{margin:0 0 20px;max-width:760px}
+.partner-admin-list{display:grid;gap:16px;margin-top:20px}
+.partner-admin-card{display:grid;grid-template-columns:150px minmax(0,1fr);gap:20px;padding:18px;border:1px solid var(--line);background:#fbf9f3;min-width:0}
+.partner-admin-image{width:100%;height:96px;padding:12px;background:white;border:1px solid var(--line);object-fit:contain}
+.partner-admin-preview{min-width:0}
+.partner-admin-preview .secondary{width:100%;margin-top:8px}
+.partner-admin-fields{display:grid;grid-template-columns:1fr 1fr;gap:14px;min-width:0}
+.partner-admin-fields>div{min-width:0}
+.partner-admin-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;grid-column:1/-1}
+.partner-admin-position{font-size:14px;color:var(--muted);margin-right:auto}
+.partners-editor .partner-remove{color:#8d3426}
+.partner-admin-empty{padding:24px;border:1px dashed var(--line);font-size:16px;color:var(--muted);line-height:1.6}
+.partners-editor .partners-status{margin:16px 0 0;font-size:16px;padding:12px;border-left:3px solid var(--accent);background:#e6eadf;color:var(--text)}
+.partners-editor .partners-status[data-error=true]{border-color:#a7483e;background:#f0dfd9}
+.partners-status:empty{display:none}
+.partners-editor .partners-save-row{margin-top:20px;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.partners-editor .partners-save-note{font-size:14px;margin:0;flex:1 1 260px}
+.partners-controls{display:flex;gap:10px;flex-wrap:wrap}
+@media(max-width:760px){.partner-admin-card{grid-template-columns:minmax(0,1fr)}.partner-admin-preview{display:grid;grid-template-columns:120px minmax(0,1fr);align-items:center;gap:12px}.partner-admin-preview .secondary{margin:0}.partner-admin-image{height:80px}.partner-admin-fields{grid-template-columns:minmax(0,1fr)}.partner-admin-actions{grid-column:auto}.partner-admin-position{width:100%}.partners-save-row .button{width:100%}}
