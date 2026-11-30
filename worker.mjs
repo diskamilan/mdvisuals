@@ -1,0 +1,262 @@
+const SETTINGS_KEY = "metadata/site-photo-settings.json";
+const MEDIA_PREFIX = "site-media/";
+const MAX_IMAGE_BYTES = 25 * 1024 * 1024;
+const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/avif"]);
+const ALLOWED_SLOTS = new Set([
+  "home-hero", "home-products", "home-sport", "home-animals", "home-snowparks", "home-about",
+  "products-hero", "products-1", "products-2", "products-3",
+  "sport-hero", "sport-1", "sport-2", "sport-3",
+  "animals-hero", "animals-1", "animals-2", "animals-3",
+  "snowparks-hero", "snowparks-1", "snowparks-2", "snowparks-3",
+]);
+
+let accessKeysCache;
+
+function json(data, status = 200, extraHeaders = {}) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...extraHeaders },
+  });
+}
+
+function decodePart(part) {
+  try {
+    return atob(part.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(part.length / 4) * 4, "="));
+  } catch {
+    throw new Error("Invalid token encoding");
+  }
+}
+
+function decodeJsonPart(part) {
+  return JSON.parse(new TextDecoder().decode(Uint8Array.from(decodePart(part), char => char.charCodeAt(0))));
+}
+
+async function getAccessKeys(teamDomain, refresh = false) {
+  if (!refresh && accessKeysCache?.expiresAt > Date.now()) return accessKeysCache.keys;
+  const response = await fetch(`${teamDomain}/cdn-cgi/access/certs`, { headers: { accept: "application/json" } });
+  if (!response.ok) throw new Error("Unable to load Access signing keys");
+  const payload = await response.json();
+  if (!Array.isArray(payload.keys)) throw new Error("Access signing keys are missing");
+  accessKeysCache = { keys: payload.keys, expiresAt: Date.now() + 5 * 60 * 1000 };
+  return payload.keys;
+}
+
+async function verifyAdmin(request, env) {
+  if (!env.ACCESS_TEAM_DOMAIN || !env.ACCESS_AUD) return false;
+  const token = request.headers.get("cf-access-jwt-assertion");
+  if (!token) return false;
+  try {
+    const [encodedHeader, encodedPayload, encodedSignature] = token.split(".");
+    if (!encodedHeader || !encodedPayload || !encodedSignature) return false;
+    const header = decodeJsonPart(encodedHeader);
+    const claims = decodeJsonPart(encodedPayload);
+    if (header.alg !== "RS256" || !header.kid) return false;
+    const expectedIssuer = env.ACCESS_TEAM_DOMAIN.replace(/\/$/, "");
+    const expectedAudience = env.ACCESS_AUD;
+    const audiences = Array.isArray(claims.aud) ? claims.aud : [claims.aud];
+    const now = Math.floor(Date.now() / 1000);
+    if (claims.iss !== expectedIssuer || !audiences.includes(expectedAudience)) return false;
+    if (!Number.isFinite(claims.exp) || claims.exp <= now || (claims.nbf && claims.nbf > now + 60)) return false;
+    if (env.ADMIN_EMAIL && String(claims.email || "").toLowerCase() !== env.ADMIN_EMAIL.toLowerCase()) return false;
+    let keys = await getAccessKeys(expectedIssuer);
+    let jwk = keys.find(key => key.kid === header.kid);
+    if (!jwk) {
+      keys = await getAccessKeys(expectedIssuer, true);
+      jwk = keys.find(key => key.kid === header.kid);
+    }
+    if (!jwk) return false;
+    const key = await crypto.subtle.importKey("jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
+    const signed = new TextEncoder().encode(`${encodedHeader}.${encodedPayload}`);
+    const signature = Uint8Array.from(decodePart(encodedSignature), char => char.charCodeAt(0));
+    return crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, signature, signed);
+  } catch {
+    return false;
+  }
+}
+
+function missingStorage() {
+  return json({ error: "Online úložiště ještě není připojené. Zkus to prosím později." }, 503);
+}
+
+async function readSettings(bucket) {
+  const object = await bucket.get(SETTINGS_KEY);
+  if (!object) return { slots: {} };
+  try {
+    const value = await object.json();
+    return value && typeof value.slots === "object" && value.slots ? value : { slots: {} };
+  } catch {
+    return { slots: {} };
+  }
+}
+
+function mimeExtension(type) {
+  return ({ "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/avif": "avif" })[type] || "";
+}
+
+function hasValidImageSignature(bytes, type) {
+  if (type === "image/jpeg") return bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+  if (type === "image/png") return [137, 80, 78, 71, 13, 10, 26, 10].every((byte, index) => bytes[index] === byte);
+  if (type === "image/webp") return String.fromCharCode(...bytes.slice(0, 4)) === "RIFF" && String.fromCharCode(...bytes.slice(8, 12)) === "WEBP";
+  if (type === "image/avif") {
+    const brand = String.fromCharCode(...bytes.slice(8, 12));
+    return String.fromCharCode(...bytes.slice(4, 8)) === "ftyp" && ["avif", "avis"].includes(brand);
+  }
+  return false;
+}
+
+async function listMedia(bucket) {
+  const result = await bucket.list({ prefix: MEDIA_PREFIX, limit: 1000 });
+  return result.objects.map(object => ({
+    key: object.key,
+    name: object.customMetadata?.originalName || object.key.split("/").pop(),
+    size: object.size,
+    type: object.httpMetadata?.contentType || "application/octet-stream",
+    uploadedAt: object.customMetadata?.uploadedAt || object.uploaded?.toISOString?.() || "",
+    url: `/media/${object.key.split("/").map(encodeURIComponent).join("/")}`,
+  }));
+}
+
+function sameOrigin(request) {
+  const origin = request.headers.get("origin");
+  return !origin || origin === new URL(request.url).origin;
+}
+
+async function handleAdminApi(request, env, url) {
+  if (!env.MEDIA) return missingStorage();
+  if (!(await verifyAdmin(request, env))) return json({ error: "Přihlášení vypršelo nebo nemáš oprávnění." }, 403);
+  const action = url.searchParams.get("api");
+
+  if (request.method === "GET" && action === "site-media") {
+    try { return json({ media: await listMedia(env.MEDIA) }); }
+    catch { return missingStorage(); }
+  }
+
+  if (request.method === "GET" && action === "site-photos") {
+    try { return json(await readSettings(env.MEDIA)); }
+    catch { return missingStorage(); }
+  }
+
+  if (request.method === "POST" && action === "site-media") {
+    if (!sameOrigin(request)) return json({ error: "Požadavek musí přijít z tohoto webu." }, 403);
+    const type = (request.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+    const length = Number(request.headers.get("content-length") || 0);
+    if (!ALLOWED_TYPES.has(type)) return json({ error: "Nahraj JPEG, PNG, WebP nebo AVIF." }, 415);
+    if (length > MAX_IMAGE_BYTES) return json({ error: "Fotka musí mít nejvýše 25 MB." }, 413);
+    if (!request.body) return json({ error: "Soubor se nepodařilo načíst." }, 400);
+    const reader = request.body.getReader();
+    const chunks = [];
+    let total = 0;
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        total += value.byteLength;
+        if (total > MAX_IMAGE_BYTES) {
+          await reader.cancel();
+          return json({ error: "Fotka musí mít nejvýše 25 MB." }, 413);
+        }
+        chunks.push(value);
+      }
+    } catch {
+      return json({ error: "Soubor se nepodařilo načíst." }, 400);
+    }
+    const bytes = new Uint8Array(total);
+    let offset = 0;
+    for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+    if (!bytes.length || !hasValidImageSignature(bytes, type)) {
+      return json({ error: "Soubor neodpovídá podporovanému formátu obrázku." }, 415);
+    }
+    let originalName = "fotografie";
+    try { originalName = decodeURIComponent(request.headers.get("x-file-name") || "fotografie"); } catch { /* use fallback */ }
+    originalName = originalName.replace(/[\\/\u0000-\u001f]/g, "_").slice(0, 180) || "fotografie";
+    const key = `${MEDIA_PREFIX}${crypto.randomUUID()}.${mimeExtension(type)}`;
+    const uploadedAt = new Date().toISOString();
+    try {
+      await env.MEDIA.put(key, bytes, {
+        httpMetadata: { contentType: type, cacheControl: "public, max-age=31536000, immutable" },
+        customMetadata: { originalName, uploadedAt },
+      });
+      return json({ media: { key, name: originalName, size: bytes.byteLength, type, uploadedAt, url: `/media/${key}` } }, 201);
+    } catch {
+      return missingStorage();
+    }
+  }
+
+  if (request.method === "POST" && action === "site-photos") {
+    if (!sameOrigin(request)) return json({ error: "Požadavek musí přijít z tohoto webu." }, 403);
+    let input;
+    try { input = await request.json(); } catch { return json({ error: "Neplatná data." }, 400); }
+    if (!input || typeof input.slots !== "object" || Array.isArray(input.slots)) return json({ error: "Chybí výběr fotek." }, 400);
+    const slots = {};
+    for (const [slot, key] of Object.entries(input.slots)) {
+      if (!ALLOWED_SLOTS.has(slot)) return json({ error: "Neznámé místo pro fotografii." }, 400);
+      if (!key) continue;
+      if (typeof key !== "string" || !/^site-media\/[0-9a-f-]+\.(jpg|png|webp|avif)$/i.test(key)) return json({ error: "Neplatná fotografie." }, 400);
+      try { if (!(await env.MEDIA.head(key))) return json({ error: "Některá vybraná fotka už neexistuje." }, 400); }
+      catch { return missingStorage(); }
+      slots[slot] = key;
+    }
+    try {
+      await env.MEDIA.put(SETTINGS_KEY, JSON.stringify({ slots, updatedAt: new Date().toISOString() }), {
+        httpMetadata: { contentType: "application/json; charset=utf-8", cacheControl: "no-store" },
+      });
+      return json({ ok: true, slots });
+    } catch {
+      return missingStorage();
+    }
+  }
+
+  return json({ error: "Požadavek nebyl rozpoznán." }, 404);
+}
+
+async function handlePublicPhotos(env) {
+  if (!env.MEDIA) return json({ slots: {} });
+  try {
+    const settings = await readSettings(env.MEDIA);
+    const slots = {};
+    for (const [slot, key] of Object.entries(settings.slots)) {
+      if (ALLOWED_SLOTS.has(slot) && typeof key === "string" && key.startsWith(MEDIA_PREFIX)) {
+        slots[slot] = `/media/${key.split("/").map(encodeURIComponent).join("/")}`;
+      }
+    }
+    return json({ slots }, 200, { "access-control-allow-origin": "*" });
+  } catch {
+    return json({ slots: {} });
+  }
+}
+
+async function handleMedia(request, env, url) {
+  if (!env.MEDIA || request.method !== "GET") return new Response("Not found", { status: 404 });
+  let key;
+  try { key = decodeURIComponent(url.pathname.slice("/media/".length)); } catch { return new Response("Not found", { status: 404 }); }
+  if (!key.startsWith(MEDIA_PREFIX) || key.includes("..")) return new Response("Not found", { status: 404 });
+  try {
+    const object = await env.MEDIA.get(key);
+    if (!object) return new Response("Not found", { status: 404 });
+    const headers = new Headers();
+    object.writeHttpMetadata(headers);
+    headers.set("etag", object.httpEtag);
+    headers.set("cache-control", "public, max-age=31536000, immutable");
+    headers.set("x-content-type-options", "nosniff");
+    headers.set("cross-origin-resource-policy", "same-origin");
+    return new Response(object.body, { status: 200, headers });
+  } catch {
+    return new Response("Image storage is unavailable", { status: 503 });
+  }
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (url.pathname === "/api/site-photos" && request.method === "GET") return handlePublicPhotos(env);
+    if (url.pathname.startsWith("/media/")) return handleMedia(request, env, url);
+    if (url.pathname === "/admin.html" || url.pathname === "/admin") {
+      if (!(await verifyAdmin(request, env))) return new Response("Administrace vyžaduje platné přihlášení přes Cloudflare Access.", { status: 403, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
+      if (url.searchParams.has("api")) return handleAdminApi(request, env, url);
+      if (request.method !== "GET") return new Response("Method not allowed", { status: 405 });
+      if (url.pathname === "/admin") return env.ASSETS.fetch(new Request(new URL("/admin.html", request.url), request));
+      return env.ASSETS.fetch(request);
+    }
+    return env.ASSETS.fetch(request);
+  },
+};

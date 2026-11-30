@@ -126,17 +126,12 @@ document.getElementById('clientLogin').addEventListener('submit', function(event
   }
 });
 async function loadSitePhotoOverrides(){
-  if(!window.indexedDB)return;
   try{
-    const request=indexedDB.open('md-visuals-dog-shows-demo',3);
-    request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains('shows'))db.createObjectStore('shows',{keyPath:'id'});if(!db.objectStoreNames.contains('photos')){const store=db.createObjectStore('photos',{keyPath:'id'});store.createIndex('showId','showId',{unique:false})}if(!db.objectStoreNames.contains('jobs'))db.createObjectStore('jobs',{keyPath:'id'});if(!db.objectStoreNames.contains('siteMedia'))db.createObjectStore('siteMedia',{keyPath:'id'});if(!db.objectStoreNames.contains('siteSettings'))db.createObjectStore('siteSettings',{keyPath:'slot'})};
-    const db=await new Promise((resolve,reject)=>{request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error)});
-    const tx=db.transaction(['siteMedia','siteSettings'],'readonly');
-    const [media,settings]=await Promise.all([new Promise((resolve,reject)=>{const req=tx.objectStore('siteMedia').getAll();req.onsuccess=()=>resolve(req.result||[]);req.onerror=()=>reject(req.error)}),new Promise((resolve,reject)=>{const req=tx.objectStore('siteSettings').getAll();req.onsuccess=()=>resolve(req.result||[]);req.onerror=()=>reject(req.error)})]);
-    const mediaById=new Map(media.map(item=>[item.id,item]));
-    for(const setting of settings){const img=document.querySelector(`[data-site-photo="${CSS.escape(setting.slot)}"]`),item=mediaById.get(setting.mediaId);if(img&&item?.blob)img.src=URL.createObjectURL(item.blob)}
-    db.close();
-  }catch(error){/* The default site images remain available when local storage is unavailable. */}
+    const response=await fetch('/api/site-photos',{cache:'no-store'});
+    if(!response.ok)return;
+    const data=await response.json();
+    for(const [slot,src] of Object.entries(data.slots||{})){const img=document.querySelector(`[data-site-photo="${CSS.escape(slot)}"]`);if(img&&typeof src==='string')img.src=src}
+  }catch(error){/* Default site images remain available if the online service is unavailable. */}
 }
 loadSitePhotoOverrides();
 if('BroadcastChannel' in window){const channel=new BroadcastChannel('md-visuals-site-photos');channel.onmessage=()=>loadSitePhotoOverrides()}
