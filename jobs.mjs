@@ -51,6 +51,7 @@ async function deliver(env,notification,selectedProvider) {
  catch(error){const blocked=/PLAN_RESTRICTED|NOT_ALLOWED|NOT_VERIFIED/.test(error?.code||'');throw Object.assign(new Error(blocked?'Tarif nebo ověření adresy nepovoluje odeslání tomuto klientovi. Zpráva není odeslaná.':'E-mail se nepodařilo předat službě. Zkusíme ho odeslat znovu.'),{blocked});}
 }
 async function sendPending(env,id,force=false) {
+ let processed=0;
  const selectedProvider=await provider(env);
  const gmailConnectedAt=selectedProvider==='gmail'?Date.parse((await gmailStatus(env)).connectedAt||''):0;
  const lockKey='private-job-mail-locks/'+id;let lock=await env.MEDIA.get(lockKey);let oldLock=lock?await lock.json():null;
@@ -64,15 +65,17 @@ async function sendPending(env,id,force=false) {
    // Claim before sending. A crash after provider acceptance is shown as uncertain, not silently resent.
    const claim=crypto.randomUUID();await mutateJob(env,id,j=>{const n=j.notifications.find(n=>n.id===item.id);if(n?.state!=='pending')return;n.state='sending';n.claim=claim;n.sendingAt=Date.now();n.attempts++;});
    const current=(await readJob(env,id)).job.notifications.find(n=>n.id===item.id);if(current?.claim!==claim||current.state!=='sending')continue;
+   processed++;
    try {const messageId=await deliver(env,current,selectedProvider);await mutateJob(env,id,j=>{const n=j.notifications.find(n=>n.id===item.id);if(n?.claim!==claim)return;n.state='sent';n.sentAt=now();n.messageId=messageId;delete n.body;delete n.error;});}
    catch(error){await mutateJob(env,id,j=>{const n=j.notifications.find(n=>n.id===item.id);if(n?.claim!==claim)return;n.state=error.blocked?'blocked':error.uncertain||selectedProvider==='cloudflare'?'uncertain':'pending';n.blockedProvider=selectedProvider;n.blockedAt=Date.now();n.error=error.message;n.nextAttempt=Date.now()+Math.min(21600000,60000*2**Math.min(n.attempts,8));});if(error.blocked)break;}
   }
   await mutateJob(env,id,j=>{for(const n of j.notifications)if(n.state==='sending'&&n.sendingAt<Date.now()-180000){n.state='uncertain';n.error='Výsledek odeslání nelze potvrdit. Před novým odesláním zkontroluj zprávu u poskytovatele.';}});
+  return processed;
  } finally {const current=await env.MEDIA.get(lockKey);if(current&&(await current.json()).token===token)await env.MEDIA.delete(lockKey);}
 }
 export async function retryJobEmails(env) {
  if(!env.MEDIA||(await provider(env))==='unconfigured')return;
- let cursor;let handled=0;do {const page=await env.MEDIA.list({prefix:JOBS,limit:100,include:['customMetadata'],...(cursor?{cursor}:{})});for(const object of page.objects){if(object.customMetadata?.pending==='true'){await sendPending(env,object.key.slice(JOBS.length,-5)).catch(()=>{});if(++handled>=3)return;}}cursor=page.truncated?page.cursor:null;}while(cursor);
+ let cursor;let handled=0;do {const page=await env.MEDIA.list({prefix:JOBS,limit:100,include:['customMetadata'],...(cursor?{cursor}:{})});for(const object of page.objects){if(object.customMetadata?.pending==='true'){const processed=await sendPending(env,object.key.slice(JOBS.length,-5)).catch(()=>0);if(processed&&++handled>=3)return;}}cursor=page.truncated?page.cursor:null;}while(cursor);
 }
 function validateJob(input) {
  const email=text(input.email,254,true).toLowerCase();if(!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(email)||/[\r\n]/.test(email))throw fail('Vyplň platný e-mail klienta pro potvrzení a přístup do galerie.');
