@@ -58,7 +58,11 @@
       <h3>Provoz a zabezpečení</h3>
       <p>Web běží na službách Cloudflare. Přístup do administrace je chráněn pomocí Cloudflare Access, která při přihlašování pracuje s ověřovacími údaji a cookies potřebnými pro přístup.</p>
       <p>Informaci o zavření upozornění ukládáme do místního úložiště prohlížeče pod názvem <code>mdvisuals-cookie-notice-v1</code>. Zůstává v něm do smazání dat webu nebo změny této funkce.</p>
-      <h3>Údaje v administraci</h3>
+      <h3>Klientská galerie a zakázky</h3>
+      <p>Kontaktní údaje zákazníka, stav zakázky a soubory zakázky ukládáme do chráněného úložiště Cloudflare. Používáme je pro vyřízení zakázky, předání výstupů a provozní zprávy. Interní poznámky nejsou součástí klientské galerie. Přístupový kód nesdílejte s dalšími osobami.</p>
+      <p>Po zadání kódu uložíme nezbytnou přihlašovací cookie <code>__Host-md-client</code> na nejvýše 8 hodin. Zajišťuje soukromý přístup ke konkrétní zakázce. Odstraní se tlačítkem Odhlásit se v galerii; nový přístupový kód zruší předchozí přihlášení.</p>
+      <p>Soubory uchováváme po dobu předání zakázky a navazující domluvy. O odstranění souborů nebo zpřesnění doby uchování můžete požádat provozovatele.</p>
+      <h3>Údaje v ukázkové části administrace</h3>
       <p>Ukázková část administrace ukládá některá data do databáze IndexedDB ve vašem prohlížeči. Tato data zůstávají v daném prohlížeči a jejich odstranění může smazat i uložený obsah administrace.</p>
       <h3>Statistiky a reklama</h3>
       <p>V současném kódu webu nejsou záměrně zapojeny nástroje pro analytické ani marketingové sledování. Před jejich případným zavedením upravíme nastavení souhlasu a tyto informace.</p>
@@ -95,4 +99,3 @@
   <script src="assets/cookie-notice.js" defer></script>
 </body>
 </html>
-

@@ -8,3 +8,5 @@ wrangler.jsonc
 package.json
 package-lock.json
 README-backend.md
+
+jobs.mjs

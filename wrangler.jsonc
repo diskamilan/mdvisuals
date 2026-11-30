@@ -27,5 +27,10 @@
       "name": "CONTACT_EMAIL",
       "destination_address": "diskamilan@gmail.com"
     }
-  ]
+  ],
+  "triggers": {
+    "crons": [
+      "*/10 * * * *"
+    ]
+  }
 }
