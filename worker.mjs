@@ -254,7 +254,6 @@ export default {
       if (!(await verifyAdmin(request, env))) return new Response("Administrace vyžaduje platné přihlášení přes Cloudflare Access.", { status: 403, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
       if (url.searchParams.has("api")) return handleAdminApi(request, env, url);
       if (request.method !== "GET") return new Response("Method not allowed", { status: 405 });
-      if (url.pathname === "/admin") return env.ASSETS.fetch(new Request(new URL("/admin.html", request.url), request));
       return env.ASSETS.fetch(request);
     }
     return env.ASSETS.fetch(request);
