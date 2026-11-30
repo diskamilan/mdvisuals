@@ -6,7 +6,11 @@
   "assets": {
     "directory": ".",
     "binding": "ASSETS",
-    "run_worker_first": ["/admin*", "/api/*", "/media/*"]
+    "run_worker_first": [
+      "/admin*",
+      "/api/*",
+      "/media/*"
+    ]
   },
   "r2_buckets": [
     {
@@ -17,5 +21,11 @@
   "vars": {
     "ACCESS_TEAM_DOMAIN": "https://long-hat-6e48.cloudflareaccess.com",
     "ACCESS_AUD": "0aeeb8e9b7ca302b5b9723d21fe00d45744a9c539793896fea008e9fe10b4979"
-  }
+  },
+  "send_email": [
+    {
+      "name": "CONTACT_EMAIL",
+      "destination_address": "diskamilan@gmail.com"
+    }
+  ]
 }

@@ -3,7 +3,7 @@
   const script = document.currentScript;
   const assetBase = new URL('.', script.src);
   const pageBase = new URL('../', assetBase);
-  const endpoint = 'https://formsubmit.co/ajax/diskamilan@gmail.com';
+  const endpoint = location.protocol === 'file:' ? 'https://mdvisuals.cz/api/contact' : new URL('/api/contact', location.origin).href;
   const privacyUrl = new URL('cookies.html#kontaktni-formular', pageBase).href;
   let opener = null;
   let sending = false;
@@ -86,15 +86,14 @@
     status.removeAttribute('data-error');
     status.textContent = 'Odesílám vaši zprávu…';
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 60000);
+    const timeout = setTimeout(() => controller.abort(), 30000);
     try {
-      const response = await fetch(endpoint, { method: 'POST', headers: { accept: 'application/json' }, body: new URLSearchParams({ name: payload.name, email: payload.email, message: payload.message, _honey: payload.website, _subject: 'Nový dotaz z webu MD Visuals', _template: 'table', _url: 'https://mdvisuals.cz/' }), signal: controller.signal });
+      const response = await fetch(endpoint, { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify(payload), signal: controller.signal });
       let result;
       try { result = await response.json(); } catch { throw new Error('Odeslání se nepodařilo potvrdit. Zkuste to prosím později.'); }
-      if (!response.ok || ![true, 'true'].includes(result?.success)) throw new Error('Zprávu se nepodařilo odeslat. Zkuste to prosím později.');
-      if (/activat|confirm.*(?:email|form)/i.test(String(result.message || ''))) throw new Error('Odesílání zpráv ještě není aktivované. Zkuste to prosím později.');
+      if (!response.ok || result?.ok !== true) throw new Error(result?.error || 'Zprávu se nepodařilo odeslat. Zkuste to prosím později.');
       form.reset();
-      status.textContent = 'Děkuji, zpráva byla přijata. Odpovím vám na uvedený e-mail.';
+      status.textContent = 'Děkuji, zpráva byla odeslána. Odpovím vám na uvedený e-mail.';
       submit.textContent = 'Odeslat další zprávu';
     } catch (error) {
       status.dataset.error = 'true';
