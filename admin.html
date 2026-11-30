@@ -414,7 +414,7 @@ function renderSitePhotoEditor(){
   for(const media of siteMediaRecords){const option=document.createElement('option');option.value=media.key;option.textContent=safePhotoName(media.name);select.append(option)}
   const current=siteStagedAssignments[slot.slot]??siteSettingsMap[slot.slot]??'';select.value=current;
   select.addEventListener('change',()=>{assignSitePhoto(slot.slot,select.value);markGalleryChange('Výběr je připravený. Ulož změny tlačítkem dole.');});
-  const tools=document.createElement('div');tools.className='site-photo-tools';const upload=document.createElement('button');upload.type='button';upload.className='secondary';upload.textContent='Nahrát náhradní fotku';upload.addEventListener('click',()=>{const picker=document.createElement('input');picker.type='file';picker.accept='image/jpeg,image/png,image/webp,image/avif';picker.addEventListener('change',async()=>{const file=picker.files?.[0];if(!file)return;categoryGalleryBusy=true;renderSitePhotoEditor();try{const record=await uploadSitePhoto(file);siteMediaRecords.push(record);assignSitePhoto(slot.slot,record.key);renderSitePhotoEditor();setSitePhotoStatus(`Fotka „${safePhotoName(file.name)}“ je nahraná. Ulož přiřazení změn dole.`)}catch(error){setSitePhotoStatus(error.message,true)}finally{categoryGalleryBusy=false;renderSitePhotoEditor()}});picker.click()});tools.append(select,upload);card.append(image,title,tools);
+  const tools=document.createElement('div');tools.className='site-photo-tools';const upload=document.createElement('button');upload.type='button';upload.className='secondary';upload.textContent='Nahrát náhradní fotku';upload.addEventListener('click',()=>{const picker=document.createElement('input');picker.type='file';picker.accept='image/jpeg,image/png,image/webp,image/avif';picker.addEventListener('change',async()=>{const file=picker.files?.[0];if(!file)return;categoryGalleryBusy=true;renderSitePhotoEditor();try{const record=await uploadSitePhoto(file);siteMediaRecords.push(record);assignSitePhoto(slot.slot,record.key);renderSitePhotoEditor();setSitePhotoStatus(`Fotka „${safePhotoName(file.name)}“ je nahraná. Ulož přiřazení změn dole.`)}catch(error){setSitePhotoStatus(error.message,true)}finally{categoryGalleryBusy=false;renderSitePhotoEditor()}});picker.click()});select.disabled=upload.disabled=categoryGalleryBusy||siteSaveBusy||!sitePhotoReady||!categoryGalleryReady;tools.append(select,upload);card.append(image,title,tools);
   if(slot.slot==='home-hero'){
    const editor=document.createElement('div');editor.className='site-caption-editor';
    const label=document.createElement('label');label.htmlFor='siteHeroCaption';label.textContent='Popisek u hlavní fotografie';
@@ -440,14 +440,14 @@ function renderCategoryGalleryEditor(page,grid,section){
   select.addEventListener('change',()=>{if(photo.slot)assignSitePhoto(photo.id,select.value);else{if(!select.value)return;photo.entry.key=select.value}markGalleryChange('Fotka je vyměněná. Klikni na Uložit změny.')});
   const replace=document.createElement('button');replace.type='button';replace.className='secondary';replace.textContent='Nahrát náhradní fotku';replace.addEventListener('click',()=>{const picker=document.createElement('input');picker.type='file';picker.accept='image/jpeg,image/png,image/webp,image/avif';picker.addEventListener('change',async()=>{const file=picker.files?.[0];if(!file)return;categoryGalleryBusy=true;renderSitePhotoEditor();try{const record=await uploadSitePhoto(file);siteMediaRecords.push(record);if(photo.slot)assignSitePhoto(photo.id,record.key);else photo.entry.key=record.key;setSitePhotoStatus('Fotka je vyměněná. Klikni na Uložit změny.')}catch(error){setSitePhotoStatus(error.message,true)}finally{categoryGalleryBusy=false;renderSitePhotoEditor()}});picker.click()});
   const remove=document.createElement('button');remove.type='button';remove.className='secondary';remove.textContent='Odstranit z galerie';remove.disabled=!categoryGalleryReady||categoryGalleryBusy;remove.addEventListener('click',()=>{if(photo.slot)gallery.hidden.push(photo.id);else{gallery.added=gallery.added.filter(item=>item.id!==photo.id);gallery.order=gallery.order.filter(id=>id!==photo.id)}if(gallery.cover===photo.id)gallery.cover=null;markGalleryChange('Fotka je odstraněná z výběru. Klikni na Uložit změny.')});
-  select.disabled=replace.disabled=!categoryGalleryReady||categoryGalleryBusy;card.append(select,replace);appendGalleryActions(card,page,photo,position,photos.length);card.append(remove);grid.append(card);
+  select.disabled=replace.disabled=!categoryGalleryReady||categoryGalleryBusy||siteSaveBusy;card.append(select,replace);appendGalleryActions(card,page,photo,position,photos.length);card.append(remove);grid.append(card);
  }
  const removedSlots=page.slots.filter(slot=>gallery.hidden.includes(slot.slot));
  if(removedSlots.length){const removed=document.createElement('details');removed.className='removed-gallery';const summary=document.createElement('summary');summary.textContent=`Odstraněné fotografie (${removedSlots.length})`;const list=document.createElement('div');list.className='removed-gallery-list';for(const slot of removedSlots){const restore=document.createElement('button');restore.type='button';restore.className='secondary';restore.textContent='Vrátit: '+slot.label;restore.disabled=!categoryGalleryReady||categoryGalleryBusy;restore.addEventListener('click',()=>{gallery.hidden=gallery.hidden.filter(id=>id!==slot.slot);renderSitePhotoEditor();setSitePhotoStatus('Fotka je vrácená do výběru. Ulož změny tlačítkem Uložit.')});list.append(restore)}removed.append(summary,list);section.append(removed)}
  const controls=document.createElement('div');controls.style.cssText='display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:18px 0';
  const select=document.createElement('select');select.setAttribute('aria-label','Vyber fotku z knihovny');const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent='Vyber fotku z knihovny';select.append(placeholder);for(const media of siteMediaRecords){const option=document.createElement('option');option.value=media.key;option.textContent=safePhotoName(media.name);select.append(option)}
  const add=document.createElement('button');add.type='button';add.className='secondary';add.textContent='Přidat vybranou fotku';add.disabled=!categoryGalleryReady||categoryGalleryBusy;add.addEventListener('click',()=>{if(!select.value){setSitePhotoStatus('Nejdřív vyber fotku z knihovny.',true);return}if(gallery.added.length>=100){setSitePhotoStatus('Do galerie lze přidat nejvýše 100 dalších fotek.',true);return}gallery.added.push({id:galleryPhotoId(),key:select.value});renderSitePhotoEditor();setSitePhotoStatus('Fotka je připravená. Klikni na Uložit změny.')});
- const upload=document.createElement('button');upload.type='button';upload.className='secondary';upload.textContent='Nahrát a přidat fotky';upload.disabled=!categoryGalleryReady||categoryGalleryBusy;upload.addEventListener('click',()=>{const picker=document.createElement('input');picker.type='file';picker.accept='image/jpeg,image/png,image/webp,image/avif';picker.multiple=true;picker.addEventListener('change',async()=>{const files=[...picker.files].filter(file=>file.type.startsWith('image/'));if(!files.length)return;if(gallery.added.length+files.length>100){setSitePhotoStatus('Do galerie lze přidat nejvýše 100 dalších fotek.',true);return}let count=0;categoryGalleryBusy=true;renderSitePhotoEditor();try{for(const file of files){const record=await uploadSitePhoto(file);siteMediaRecords.push(record);gallery.added.push({id:galleryPhotoId(),key:record.key});count++;setSitePhotoStatus(`Nahráno ${count} z ${files.length} fotek…`)}renderSitePhotoEditor();setSitePhotoStatus('Fotky jsou připravené. Klikni na Uložit změny.')}catch(error){setSitePhotoStatus(`${error.message} Připravené fotky ulož tlačítkem Uložit změny.`,true)}finally{categoryGalleryBusy=false;renderSitePhotoEditor()}});picker.click()});
+ const upload=document.createElement('button');upload.type='button';upload.className='secondary';upload.textContent='Nahrát a přidat fotky';upload.disabled=!categoryGalleryReady||categoryGalleryBusy;upload.addEventListener('click',()=>{const picker=document.createElement('input');picker.type='file';picker.accept='image/jpeg,image/png,image/webp,image/avif';picker.multiple=true;picker.addEventListener('change',async()=>{const files=[...picker.files];if(!files.length)return;if(gallery.added.length+files.length>100){setSitePhotoStatus('Do galerie lze přidat nejvýše 100 dalších fotek.',true);return}let count=0;categoryGalleryBusy=true;renderSitePhotoEditor();try{for(const file of files){const record=await uploadSitePhoto(file);siteMediaRecords.push(record);gallery.added.push({id:galleryPhotoId(),key:record.key});count++;setSitePhotoStatus(`Nahráno ${count} z ${files.length} fotek…`)}renderSitePhotoEditor();setSitePhotoStatus('Fotky jsou připravené. Klikni na Uložit změny.')}catch(error){setSitePhotoStatus(error.message+(count?` ${count} úspěšně nahraných fotek ulož tlačítkem Uložit změny.`:''),true)}finally{categoryGalleryBusy=false;renderSitePhotoEditor()}});picker.click()});
  const save=document.createElement('button');save.type='button';save.className='secondary';save.textContent='Uložit změny';save.disabled=!categoryGalleryReady||categoryGalleryBusy||siteSaveBusy;save.addEventListener('click',saveSiteChanges);
  controls.append(select,add,upload,save);section.append(controls);
 }
@@ -469,8 +469,57 @@ const siteAdminApiBase=location.pathname;
 async function loadCategoryGalleries(){try{const data=await siteApi(`${siteAdminApiBase}?api=category-galleries`);if(!data.categories||typeof data.categories!=='object')throw new Error('Galerie se nepodařilo načíst.');categoryGalleries=data.categories;categoryGalleryReady=true;renderSitePhotoEditor()}catch(error){categoryGalleryReady=false;renderSitePhotoEditor();setSitePhotoStatus(error.message,true)}}
 async function loadSiteHeroCaption(){try{const data=await siteApi(`${siteAdminApiBase}?api=hero-caption`);if(typeof data.caption!=='string')throw new Error('Popisek se nepodařilo načíst.');siteHeroCaption=data.caption;siteHeroCaptionReady=true;renderSitePhotoEditor()}catch(error){siteHeroCaptionReady=false;renderSitePhotoEditor();setSitePhotoStatus(error.message,true)}}
 async function loadSitePhotoEditor(){try{const [mediaData,settingsData]=await Promise.all([siteApi(`${siteAdminApiBase}?api=site-media`),siteApi(`${siteAdminApiBase}?api=site-photos`)]);sitePhotoReady=true;siteMediaRecords=mediaData.media||[];siteSettingsMap=settingsData.slots||{};siteStagedAssignments={...siteSettingsMap};renderSitePhotoEditor();setSitePhotoStatus('Online úložiště je připojené. Fotky můžeš upravovat pro všechny návštěvníky.')}catch(error){sitePhotoReady=false;siteMediaRecords=[];siteSettingsMap={};siteStagedAssignments={};renderSitePhotoEditor();setSitePhotoStatus(error.message,true)}}
-async function uploadSitePhoto(file){if(file.size>25*1024*1024)throw new Error('Fotka může mít nejvýše 25 MB.');const result=await siteApi(`${siteAdminApiBase}?api=site-media`,{method:'POST',headers:{'content-type':file.type,'x-file-name':encodeURIComponent(file.name)},body:file});return result.media}
-document.getElementById('sitePhotoInput').addEventListener('change',async event=>{const files=[...event.target.files].filter(file=>file.type.startsWith('image/'));if(!files.length)return;let uploaded=0;for(const file of files){try{siteMediaRecords.push(await uploadSitePhoto(file));uploaded++;setSitePhotoStatus(`Nahráno ${uploaded} z ${files.length} fotek…`)}catch(error){setSitePhotoStatus(error.message,true);break}}renderSitePhotoEditor();if(uploaded)setSitePhotoStatus(`Do online knihovny bylo nahráno ${uploaded} fotek. Teď je můžeš přiřadit k jednotlivým místům.`);event.target.value=''});
+function siteUploadType(file){
+ const type=String(file.type||'').toLowerCase();
+ if(['image/jpeg','image/png','image/webp','image/avif'].includes(type))return type;
+ if(!type||type==='application/octet-stream'){const extension=file.name.split('.').pop().toLowerCase();return {jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',avif:'image/avif'}[extension]||''}
+ return '';
+}
+function siteUploadError(message){const error=new Error(message);error.name='SiteUploadError';return error}
+async function uploadSitePhoto(file){
+ if(location.protocol==='file:')throw siteUploadError('Pro zveřejnění fotek otevři online administraci na https://mdvisuals.cz/admin.');
+ if(!file.size)throw siteUploadError('Vybraný soubor je prázdný. Vyber prosím jinou fotografii.');
+ if(file.size>25*1024*1024)throw siteUploadError('Fotka může mít nejvýše 25 MB.');
+ const type=siteUploadType(file);if(!type)throw siteUploadError('Nahraj fotografii ve formátu JPG, PNG, WebP nebo AVIF.');
+ const name=safePhotoName(file.name),size=(file.size/1024/1024).toLocaleString('cs-CZ',{maximumFractionDigits:1});
+ setSitePhotoStatus(`Připravuji „${name}“ (${size} MB)…`);
+ let bytes;
+ try{bytes=await file.arrayBuffer();if(bytes.byteLength!==file.size)throw new Error('Incomplete file')}
+ catch{throw siteUploadError(`Fotku „${name}“ se nepodařilo přečíst z počítače. Pokud je na iCloudu nebo externím disku, stáhni ji nejdřív do místní složky a vyber znovu.`)}
+ // Check the existing session before sending the image body.
+ try{await siteApi(`${siteAdminApiBase}?api=site-photos`)}
+ catch(error){throw siteUploadError(error instanceof TypeError?'Spojení s administrací se nepodařilo navázat. Zkontroluj připojení a zkus nahrání znovu.':error.message)}
+ return new Promise((resolve,reject)=>{
+  const request=new XMLHttpRequest();
+  request.open('POST',`${siteAdminApiBase}?api=site-media`,true);
+  request.withCredentials=true;request.timeout=120000;request.responseType='json';
+  request.setRequestHeader('content-type',type);
+  request.setRequestHeader('x-file-name',encodeURIComponent(file.name));
+  request.setRequestHeader('accept','application/json');
+  request.upload.onprogress=event=>{const total=event.lengthComputable?event.total:file.size;const progress=Math.min(100,Math.round(event.loaded/total*100));setSitePhotoStatus(progress<100?`Nahrávám „${name}“ · ${progress} %`:`„${name}“ je odeslaná. Čekám na potvrzení uložení…`)};
+  request.onload=()=>{
+   const payload=request.response;
+   if(request.status===401||request.status===403){reject(siteUploadError('Přihlášení k administraci už není platné. Otevři administraci v nové záložce, přihlas se a potom nahrání zopakuj.'));return}
+   if(request.status===413){reject(siteUploadError('Server odmítl velikost souboru. Fotka může mít nejvýše 25 MB.'));return}
+   if(request.status<200||request.status>=300){reject(siteUploadError(payload?.error||`Server nepotvrdil nahrání (${request.status}). Fotka není připravená k uložení.`));return}
+   if(!payload?.media?.key||typeof payload.media.url!=='string'){reject(siteUploadError('Server nepotvrdil uložení fotografie. Přihlas se znovu do administrace a nahrání zopakuj.'));return}
+   resolve(payload.media);
+  };
+  request.onerror=()=>reject(siteUploadError('Nahrávání přerušilo spojení s webem. Fotka nebyla potvrzená jako uložená. Zkontroluj připojení a zkus ji nahrát znovu.'));
+  request.ontimeout=()=>reject(siteUploadError('Nahrávání trvalo příliš dlouho. Uložení fotky se nepodařilo potvrdit. Zkus ji nahrát znovu.'));
+  request.onabort=()=>reject(siteUploadError('Nahrávání bylo přerušené. Fotka není připravená k uložení.'));
+  // Send an in-memory buffer, independent of changes to the selected disk file.
+  request.send(bytes);
+ });
+}
+document.getElementById('sitePhotoInput').addEventListener('change',async event=>{
+ const input=event.target,files=[...input.files];if(!files.length)return;
+ if(categoryGalleryBusy||siteSaveBusy){input.value='';setSitePhotoStatus('Počkej prosím na dokončení probíhající operace.',true);return}
+ let uploaded=0;categoryGalleryBusy=true;input.disabled=true;renderSitePhotoEditor();
+ try{for(const file of files){siteMediaRecords.push(await uploadSitePhoto(file));uploaded++}setSitePhotoStatus(`Do online knihovny bylo nahráno ${uploaded} fotek. Teď je můžeš přiřadit k jednotlivým místům.`)}
+ catch(error){setSitePhotoStatus(error.message+(uploaded?` Předchozích ${uploaded} fotek je v knihovně.`:''),true)}
+ finally{categoryGalleryBusy=false;input.disabled=false;input.value='';renderSitePhotoEditor()}
+});
 document.getElementById('saveSitePhotos').addEventListener('click',saveSiteChanges);
 loadSitePhotoEditor();
 loadSiteHeroCaption();
