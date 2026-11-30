@@ -20,7 +20,8 @@
   ],
   "vars": {
     "ACCESS_TEAM_DOMAIN": "https://long-hat-6e48.cloudflareaccess.com",
-    "ACCESS_AUD": "0aeeb8e9b7ca302b5b9723d21fe00d45744a9c539793896fea008e9fe10b4979"
+    "ACCESS_AUD": "0aeeb8e9b7ca302b5b9723d21fe00d45744a9c539793896fea008e9fe10b4979",
+    "JOB_EMAIL_PROVIDER": "gmail"
   },
   "send_email": [
     {

@@ -15,3 +15,5 @@ jobs.mjs
 .wrangler/**
 .dev.vars*
 .env*
+
+gmail.mjs

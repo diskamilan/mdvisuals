@@ -1,3 +1,4 @@
+import { gmailStatus, sendGmailNotification } from './gmail.mjs';
 // Private client jobs. All keys below are outside the public /media/ namespace.
 const JOBS = 'private-jobs/';
 const ACCESS = 'private-client-access/';
@@ -18,7 +19,7 @@ const hash = async text => hex(await crypto.subtle.digest('SHA-256',encoder.enco
 const codeFor = async job => 'MD-'+(await hash(job.accessSecret+':'+job.id)).slice(0,32).toUpperCase().match(/.{4}/g).join('-');
 const normalizeCode = code => String(code||'').toUpperCase().replace(/[\s-]/g,'');
 const sameOrigin = request => request.headers.get('origin') === new URL(request.url).origin;
-const provider = env => env.RESEND_API_KEY ? 'resend' : env.JOB_EMAIL_PROVIDER==='cloudflare' && env.JOB_EMAIL?.send ? 'cloudflare' : 'unconfigured';
+async function provider(env){if(env.JOB_EMAIL_PROVIDER==='gmail')return (await gmailStatus(env)).connected?'gmail':'unconfigured';return env.RESEND_API_KEY?'resend':env.JOB_EMAIL_PROVIDER==='cloudflare'&&env.JOB_EMAIL?.send?'cloudflare':'unconfigured';}
 function text(value,max,required=false) { const result=typeof value==='string'?value.trim():''; if(result.length>max || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(result) || (required&&!result)) throw fail('Zkontroluj vyplněné údaje.'); return result; }
 async function readJson(request,max=32768) {
  if(!request.headers.get('content-type')?.startsWith('application/json')) throw fail('Neplatný formát požadavku.',415);
@@ -37,11 +38,12 @@ async function addNotification(job,kind) {
  const subject=kind==='created'?'Potvrzení zakázky':kind==='files'?'Soubory k zakázce':kind==='access'?'Přístup ke klientské galerii':'Změna stavu zakázky';
  job.notifications.push({id:crypto.randomUUID(),kind,to:job.email,state:'pending',createdAt:now(),attempts:0,subject:`MD Visuals · ${subject} · ${job.title}`,body:`Dobrý den, ${job.clientName},\n\n${intro}\n\nZakázka: ${job.title}\nStav: ${label}${job.dueDate?'\nTermín: '+job.dueDate.split('-').reverse().join('. '):''}\n\nVaše zakázka na jednom místě:\nhttps://mdvisuals.cz/#klientska-zona\n\nPřístupový kód: ${code}\n\nKód uchovejte v soukromí. V galerii najdete stav zakázky a soubory, jakmile je pro vás připravím.\n\nMáte-li dotaz, odpovězte přímo na tento e-mail.\n\nMilan Diška · MD Visuals\ndiskamilan@gmail.com\nhttps://mdvisuals.cz/`});
  // Keep pending messages and recent receipts; internal notes never enter client emails.
- job.notifications=job.notifications.filter(n=>n.state==='pending'||n.state==='blocked'||n.state==='uncertain').concat(job.notifications.filter(n=>n.state==='sent'||n.state==='cancelled').slice(-30));
+ job.notifications=job.notifications.filter(n=>n.state==='pending'||n.state==='blocked'||n.state==='uncertain'||n.state==='sending').concat(job.notifications.filter(n=>n.state==='sent'||n.state==='cancelled').slice(-30));
 }
-async function deliver(env,notification) {
- if(provider(env)==='unconfigured')throw Object.assign(new Error('E-mailová služba čeká na aktivaci. Zpráva není odeslaná.'),{blocked:true});
- if(provider(env)==='resend') {
+async function deliver(env,notification,selectedProvider) {
+ if(selectedProvider==='gmail')return sendGmailNotification(env,notification);
+ if(selectedProvider==='unconfigured')throw Object.assign(new Error('E-mailová služba čeká na aktivaci. Zpráva není odeslaná.'),{blocked:true});
+ if(selectedProvider==='resend') {
   let response;try{response=await fetch('https://api.resend.com/emails',{method:'POST',headers:{authorization:'Bearer '+env.RESEND_API_KEY,'content-type':'application/json','idempotency-key':'md-job-'+notification.id},body:JSON.stringify({from:'MD Visuals <kontakt@mdvisuals.cz>',to:[notification.to],reply_to:'diskamilan@gmail.com',subject:notification.subject,text:notification.body}),signal:AbortSignal.timeout(20000)});}catch{throw Object.assign(new Error('Přijetí zprávy nelze potvrdit. Zkontroluj ji u e-mailové služby před dalším odesláním.'),{uncertain:true});}
   const data=await response.json().catch(()=>({}));if(!response.ok||!data.id)throw Object.assign(new Error([401,403,422].includes(response.status)?'Odesílání není povolené. Zkontroluj účet e-mailové služby a ověření domény.':'E-mail se nepodařilo předat službě. Zkusíme ho odeslat znovu.'),{blocked:[401,403,422].includes(response.status)});return data.id;
  }
@@ -49,25 +51,27 @@ async function deliver(env,notification) {
  catch(error){const blocked=/PLAN_RESTRICTED|NOT_ALLOWED|NOT_VERIFIED/.test(error?.code||'');throw Object.assign(new Error(blocked?'Tarif nebo ověření adresy nepovoluje odeslání tomuto klientovi. Zpráva není odeslaná.':'E-mail se nepodařilo předat službě. Zkusíme ho odeslat znovu.'),{blocked});}
 }
 async function sendPending(env,id,force=false) {
+ const selectedProvider=await provider(env);
+ const gmailConnectedAt=selectedProvider==='gmail'?Date.parse((await gmailStatus(env)).connectedAt||''):0;
  const lockKey='private-job-mail-locks/'+id;let lock=await env.MEDIA.get(lockKey);let oldLock=lock?await lock.json():null;
  if(oldLock?.until>Date.now())return;
  const token=crypto.randomUUID();const held=await env.MEDIA.put(lockKey,JSON.stringify({token,until:Date.now()+120000}),{onlyIf:lock?{etagMatches:lock.etag}:{etagDoesNotMatch:'*'}});if(!held)return;
  try {
-  await mutateJob(env,id,job=>{for(const n of job.notifications){if(n.state==='sending'&&n.sendingAt<Date.now()-180000){n.state='uncertain';n.error='Výsledek odeslání nelze potvrdit. Před novým odesláním zkontroluj zprávu u poskytovatele.';}if(n.state==='blocked'&&(force||(n.blockedProvider==='unconfigured'&&provider(env)!=='unconfigured'))){n.state='pending';n.nextAttempt=0;}}});
+  await mutateJob(env,id,job=>{for(const n of job.notifications){if(n.state==='sending'&&n.sendingAt<Date.now()-180000){n.state='uncertain';n.error='Výsledek odeslání nelze potvrdit. Před novým odesláním zkontroluj zprávu u poskytovatele.';}if(n.state==='blocked'&&(force||(n.blockedProvider==='unconfigured'&&selectedProvider!=='unconfigured')||(n.blockedProvider==='gmail'&&gmailConnectedAt>Number(n.blockedAt||0)))){n.state='pending';n.nextAttempt=0;}}});
   let {job}=await readJob(env,id);
   await indexAccess(env,job);
-  for(const item of job.notifications.filter(n=>n.state==='pending'&&(force||!n.nextAttempt||n.nextAttempt<=Date.now())).slice(0,8)) {
+  for(const item of job.notifications.filter(n=>n.state==='pending'&&(force||!n.nextAttempt||n.nextAttempt<=Date.now())).slice(0,3)) {
    // Claim before sending. A crash after provider acceptance is shown as uncertain, not silently resent.
    const claim=crypto.randomUUID();await mutateJob(env,id,j=>{const n=j.notifications.find(n=>n.id===item.id);if(n?.state!=='pending')return;n.state='sending';n.claim=claim;n.sendingAt=Date.now();n.attempts++;});
    const current=(await readJob(env,id)).job.notifications.find(n=>n.id===item.id);if(current?.claim!==claim||current.state!=='sending')continue;
-   try {const messageId=await deliver(env,current);await mutateJob(env,id,j=>{const n=j.notifications.find(n=>n.id===item.id);if(n?.claim!==claim)return;n.state='sent';n.sentAt=now();n.messageId=messageId;delete n.body;delete n.error;});}
-   catch(error){await mutateJob(env,id,j=>{const n=j.notifications.find(n=>n.id===item.id);if(n?.claim!==claim)return;n.state=error.blocked?'blocked':error.uncertain||provider(env)==='cloudflare'?'uncertain':'pending';n.blockedProvider=provider(env);n.error=error.message;n.nextAttempt=Date.now()+Math.min(21600000,60000*2**Math.min(n.attempts,8));});if(error.blocked)break;}
+   try {const messageId=await deliver(env,current,selectedProvider);await mutateJob(env,id,j=>{const n=j.notifications.find(n=>n.id===item.id);if(n?.claim!==claim)return;n.state='sent';n.sentAt=now();n.messageId=messageId;delete n.body;delete n.error;});}
+   catch(error){await mutateJob(env,id,j=>{const n=j.notifications.find(n=>n.id===item.id);if(n?.claim!==claim)return;n.state=error.blocked?'blocked':error.uncertain||selectedProvider==='cloudflare'?'uncertain':'pending';n.blockedProvider=selectedProvider;n.blockedAt=Date.now();n.error=error.message;n.nextAttempt=Date.now()+Math.min(21600000,60000*2**Math.min(n.attempts,8));});if(error.blocked)break;}
   }
   await mutateJob(env,id,j=>{for(const n of j.notifications)if(n.state==='sending'&&n.sendingAt<Date.now()-180000){n.state='uncertain';n.error='Výsledek odeslání nelze potvrdit. Před novým odesláním zkontroluj zprávu u poskytovatele.';}});
  } finally {const current=await env.MEDIA.get(lockKey);if(current&&(await current.json()).token===token)await env.MEDIA.delete(lockKey);}
 }
 export async function retryJobEmails(env) {
- if(!env.MEDIA||provider(env)==='unconfigured')return;
+ if(!env.MEDIA||(await provider(env))==='unconfigured')return;
  let cursor;let handled=0;do {const page=await env.MEDIA.list({prefix:JOBS,limit:100,include:['customMetadata'],...(cursor?{cursor}:{})});for(const object of page.objects){if(object.customMetadata?.pending==='true'){await sendPending(env,object.key.slice(JOBS.length,-5)).catch(()=>{});if(++handled>=3)return;}}cursor=page.truncated?page.cursor:null;}while(cursor);
 }
 function validateJob(input) {
@@ -94,7 +98,7 @@ export async function handleJobsAdmin(request,env,url,context) {
   if(action==='jobs'&&request.method==='GET') {
    const page=await env.MEDIA.list({prefix:JOBS,limit:20,...(url.searchParams.get('cursor')?{cursor:url.searchParams.get('cursor')}:{})});const jobs=[];
    for(const object of page.objects){const stored=await env.MEDIA.get(object.key);if(stored){const job=await stored.json();jobs.push(adminJob(job));}}
-   return reply({jobs,cursor:page.truncated?page.cursor:null,emailProvider:provider(env)});
+   return reply({jobs,cursor:page.truncated?page.cursor:null,emailProvider:await provider(env)});
   }
   if(action==='job-save'&&request.method==='POST') {
    const input=await readJson(request);const data=validateJob(input);if(!ID.test(input.id||''))throw fail('Neplatné označení zakázky.');
@@ -109,7 +113,7 @@ export async function handleJobsAdmin(request,env,url,context) {
    await indexAccess(env,job); // Index after commit; cannot grant access before the job exists.
    // Mail runs in the request so the response can report the provider result honestly.
    await sendPending(env,job.id).catch(()=>{});
-   return reply({job:adminJob((await readJob(env,job.id)).job),created,emailProvider:provider(env)});
+   return reply({job:adminJob((await readJob(env,job.id)).job),created,emailProvider:await provider(env)});
   }
   const {job}=await readJob(env,id);
   if(action==='job-access'&&request.method==='POST') {const input=await readJson(request);if(input.rotate){const oldDigest=await hash(normalizeCode(await codeFor(job)));const changed=await mutateJob(env,id,async j=>{j.accessSecret=random();j.accessEpoch=crypto.randomUUID();j.version++;for(const n of j.notifications)if(n.state!=='sent'){n.state='cancelled';delete n.body;}await addNotification(j,'access');});await indexAccess(env,changed);await env.MEDIA.delete(ACCESS+oldDigest+'.json');await sendPending(env,id).catch(()=>{});const final=(await readJob(env,id)).job;return reply({code:await codeFor(final),job:adminJob(final)});}await indexAccess(env,job);return reply({code:await codeFor(job)});}
