@@ -16,3 +16,13 @@ html.md-photo-viewer-open{overflow:hidden}
 .site-photo-card .album-cover-button[aria-pressed="true"]{background:var(--accent);color:#fff}
 .site-photo-card button:disabled{opacity:.5;cursor:default}
 @media(max-width:560px){.md-photo-viewer{padding:72px 12px 20px}.md-photo-close{right:14px}.md-photo-viewer figure img{max-height:calc(100dvh - 150px)}}
+
+.md-photo-nav{position:fixed;top:50%;transform:translateY(-50%);display:flex;align-items:center;justify-content:center;width:52px;height:52px;padding:12px;border:1px solid #ffffff75;border-radius:50%;background:#151a15b3;color:#fff;cursor:pointer;z-index:1}
+.md-photo-nav[hidden],.md-photo-count[hidden]{display:none}
+.md-photo-prev{left:20px}.md-photo-next{right:20px}
+.md-photo-nav svg{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.md-photo-nav:hover{background:#414a3fe6;border-color:#fff}
+.md-photo-nav:focus-visible{outline:3px solid #fff;outline-offset:4px}
+.md-photo-count{position:fixed;top:26px;left:24px;color:#fff;font:16px/1.5 'Space Grotesk',Arial,sans-serif;font-variant-numeric:tabular-nums}
+.md-photo-viewer figure img{max-width:calc(100vw - 176px)}
+@media(max-width:560px){.md-photo-viewer{padding-bottom:86px}.md-photo-viewer figure img{max-width:100%;max-height:calc(100dvh - 210px)}.md-photo-nav{top:auto;bottom:18px;transform:none;width:48px;height:48px}.md-photo-prev{left:calc(50% - 94px)}.md-photo-next{right:calc(50% - 94px)}.md-photo-count{top:auto;bottom:30px;left:50%;transform:translateX(-50%)}}
