@@ -10,3 +10,8 @@ package-lock.json
 README-backend.md
 
 jobs.mjs
+
+.wrangler
+.wrangler/**
+.dev.vars*
+.env*
