@@ -1,3 +1,4 @@
+const GALLERY_DEFAULT_PHOTOS = {"products-1": "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=900&q=85", "products-2": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=85", "products-3": "https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&w=900&q=85", "sport-1": "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=900&q=85", "sport-2": "https://images.unsplash.com/photo-1504450758481-7338eba7524a?auto=format&fit=crop&w=900&q=85", "sport-3": "https://images.unsplash.com/photo-1531415074968-036ba1b575da?auto=format&fit=crop&w=900&q=85", "animals-1": "https://images.unsplash.com/photo-1552053831-71594a27632d?auto=format&fit=crop&w=900&q=85", "animals-2": "https://images.unsplash.com/photo-1543466835-00a7907e9de1?auto=format&fit=crop&w=900&q=85", "animals-3": "https://images.unsplash.com/photo-1537151625747-768eb6cf92b2?auto=format&fit=crop&w=900&q=85", "snowparks-1": "https://images.unsplash.com/photo-1517299321609-52687d1bc55a?auto=format&fit=crop&w=900&q=85", "snowparks-2": "https://images.unsplash.com/photo-1454496522488-7a8e488e8606?auto=format&fit=crop&w=900&q=85", "snowparks-3": "https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=900&q=85"};
 const SETTINGS_KEY = "metadata/site-photo-settings.json";
 const CATEGORY_GALLERIES_KEY = "metadata/site-category-galleries.json";
 const HERO_CAPTION_KEY = "metadata/home-hero-caption.json";
@@ -115,13 +116,17 @@ function normalizeCategoryGalleries(categories) {
       if (typeof slot !== "string" || ![1, 2, 3].some(number => slot === `${category}-${number}`) || hidden.has(slot)) throw new Error("Invalid hidden slot");
       hidden.add(slot);
     }
-    const ids = new Set();
+    const ids = new Set([1, 2, 3].map(number => `${category}-${number}`));
     const added = gallery.added.map(item => {
       if (!item || typeof item !== "object" || typeof item.id !== "string" || !GALLERY_ID_PATTERN.test(item.id) || ids.has(item.id) || typeof item.key !== "string" || !MEDIA_KEY_PATTERN.test(item.key)) throw new Error("Invalid added photo");
       ids.add(item.id);
       return { id: item.id, key: item.key };
     });
-    result[category] = { hidden: [...hidden], added };
+    const order = gallery.order ?? [];
+    if (!Array.isArray(order) || order.length > 103 || order.some(id => typeof id !== "string" || !ids.has(id)) || new Set(order).size !== order.length) throw new Error("Invalid photo order");
+    const cover = gallery.cover ?? null;
+    if (cover !== null && (typeof cover !== "string" || !ids.has(cover))) throw new Error("Invalid album cover");
+    result[category] = { hidden: [...hidden], added, order: [...order, ...[...ids].filter(id => !order.includes(id))], cover: hidden.has(cover) ? null : cover };
   }
   return result;
 }
@@ -314,8 +319,17 @@ async function handlePublicPhotos(env) {
       const categories = await readCategoryGalleries(env.MEDIA);
       result.categoryGalleries = Object.fromEntries(Object.entries(categories).map(([category, gallery]) => [category, {
         hidden: gallery.hidden,
+        order: gallery.order,
+        cover: gallery.cover,
         added: gallery.added.map(photo => ({ ...photo, url: `/media/${photo.key.split("/").map(encodeURIComponent).join("/")}` })),
       }]));
+      for (const [category, gallery] of Object.entries(categories)) {
+        if (!gallery.cover) continue;
+        const photo = gallery.added.find(item => item.id === gallery.cover);
+        const key = photo?.key || settings.slots[gallery.cover];
+        const url = key ? `/media/${key.split("/").map(encodeURIComponent).join("/")}` : GALLERY_DEFAULT_PHOTOS[gallery.cover];
+        if (url) { slots[`${category}-hero`] = url; slots[`home-${category}`] = url; }
+      }
     } catch { /* Keep the original galleries if their settings cannot be read. */ }
     return json(result, 200, { "access-control-allow-origin": "*" });
   } catch {
@@ -417,4 +431,5 @@ export default {
     return env.ASSETS.fetch(request);
   },
 };
+
 

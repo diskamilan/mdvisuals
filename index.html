@@ -184,6 +184,7 @@ document.getElementById('clientLogin').addEventListener('submit', function(event
     error.textContent = 'Tento ukázkový kód nesouhlasí. Zkuste MD2026.';
   }
 });
+document.querySelectorAll('img[data-site-photo]').forEach(img=>img.dataset.sitePhotoDefault=img.getAttribute('src'));
 let sitePhotoRequestVersion=0;
 function prepareSitePhoto(img,src){
   if(typeof src==='string' && src && img.getAttribute('src')!==src){
@@ -213,7 +214,7 @@ async function loadSitePhotoOverrides(){
   }catch(error){/* Existing images remain available if the service cannot be reached. */}
   finally{clearTimeout(timeout)}
   if(version!==sitePhotoRequestVersion)return;
-  document.querySelectorAll('img[data-site-photo]').forEach(img=>prepareSitePhoto(img,data?.slots?.[img.dataset.sitePhoto]));
+  document.querySelectorAll('img[data-site-photo]').forEach(img=>prepareSitePhoto(img,data?.slots?.[img.dataset.sitePhoto]||img.dataset.sitePhotoDefault));
   if(data){
     const caption=document.querySelector('.hero-image .image-label');
     if(caption&&typeof data.heroCaption==='string'){caption.textContent=data.heroCaption;caption.hidden=!data.heroCaption}
@@ -225,4 +226,5 @@ loadSitePhotoOverrides();
 if('BroadcastChannel' in window){const channel=new BroadcastChannel('md-visuals-site-photos');channel.onmessage=()=>loadSitePhotoOverrides()}
 </script>
 </body></html>
+
 

@@ -1,0 +1,18 @@
+.md-photo-preview{display:block;width:100%;padding:0;border:0;background:transparent;color:inherit;cursor:zoom-in;font:inherit;text-align:inherit}
+.md-photo-preview:focus-visible{outline:3px solid #637b53;outline-offset:4px}
+.md-photo-preview img{display:block}
+.md-photo-viewer{position:fixed;inset:0;margin:auto;width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border:0;padding:64px 24px 24px;overflow:auto;background:transparent;color:#fff;box-sizing:border-box}
+.md-photo-viewer::backdrop{background:rgba(8,11,8,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.md-photo-viewer figure{height:100%;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+.md-photo-viewer figure img{display:block;width:auto!important;height:auto!important;max-width:100%;max-height:calc(100dvh - 140px);object-fit:contain!important;box-shadow:0 16px 64px #0008}
+.md-photo-viewer figcaption{font:16px/1.5 'Space Grotesk',Arial,sans-serif;text-align:center;color:#fff;max-width:70ch;overflow-wrap:anywhere}
+.md-photo-close{position:fixed;top:16px;right:20px;min-width:44px;min-height:44px;border:1px solid #ffffff75;border-radius:50%;background:#151a15b3;color:#fff;font:32px/1 Arial,sans-serif;cursor:pointer;z-index:1}
+.md-photo-close:focus-visible{outline:3px solid #fff;outline-offset:3px}
+html.md-photo-viewer-open{overflow:hidden}
+.site-photo-position{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;font-size:14px;color:var(--muted)}
+.site-photo-reorder{display:flex;gap:6px}.site-photo-card .site-photo-reorder .secondary{width:auto;min-height:44px;margin:0;padding:8px;font-size:14px}
+.site-photo-card .album-cover-button{font-size:14px;min-height:44px}
+.site-photo-card[data-album-cover="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.site-photo-card .album-cover-button[aria-pressed="true"]{background:var(--accent);color:#fff}
+.site-photo-card button:disabled{opacity:.5;cursor:default}
+@media(max-width:560px){.md-photo-viewer{padding:72px 12px 20px}.md-photo-close{right:14px}.md-photo-viewer figure img{max-height:calc(100dvh - 150px)}}
