@@ -55,7 +55,7 @@
 .job-layout{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}.job-list-head{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px}.job-list-head .button{white-space:nowrap}.job-list{display:grid;gap:10px}.job-card{padding:16px;background:#fbf9f3;border:1px solid var(--line)}.job-card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.job-card h3{font-size:15px;margin:0;letter-spacing:-.03em}.job-client-line,.job-meta{color:var(--muted);font-size:10px;line-height:1.6;margin-top:6px}.job-badge{display:inline-flex;align-items:center;gap:6px;padding:6px 9px;border-radius:999px;font-size:9px;font-weight:700;letter-spacing:.06em;white-space:nowrap}.job-badge:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}.job-badge[data-status="new"]{color:#676d66;background:#e9e9e2}.job-badge[data-status="agreed"]{color:#416b8b;background:#e1ebef}.job-badge[data-status="scheduled"]{color:#66568d;background:#eae5f1}.job-badge[data-status="active"]{color:#9a681f;background:#f4ecd8}.job-badge[data-status="editing"]{color:#a45d36;background:#f4e5da}.job-badge[data-status="review"]{color:#397a70;background:#dfeee9}.job-badge[data-status="invoiced"]{color:#9b7023;background:#f3ecd6}.job-badge[data-status="paid"]{color:#4f7546;background:#e2ecdc}.job-progress{height:5px;background:#e5e1d8;border-radius:9px;overflow:hidden;margin:12px 0 6px}.job-progress span{display:block;height:100%;border-radius:inherit;background:var(--accent);transition:width .2s ease}.job-progress[data-status="paid"] span{background:#4f7546}.job-card-bottom{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:10px}.job-card-bottom small{color:var(--muted);font-size:9px}.job-card-bottom .secondary{padding:8px 10px}.job-form input,.job-form select,.job-form textarea{width:100%;background:#fbf9f3;color:var(--text);border:1px solid var(--line);padding:13px 12px;font:13px var(--font);outline:none}.job-form input:focus,.job-form select:focus,.job-form textarea:focus{border-color:var(--accent)}.job-form textarea{resize:vertical;line-height:1.5}.job-status-help{display:grid;grid-template-columns:auto 1fr;gap:9px;align-items:center;padding:10px;background:var(--surface2);font-size:10px;line-height:1.5;color:var(--muted)}.job-status-help p{margin:0}.job-editor-actions{display:flex;gap:10px;flex-wrap:wrap}.job-editor[hidden]{display:none}@media(max-width:800px){.job-layout{grid-template-columns:1fr}}
 +</style><style>
 .save-feedback[hidden]{display:none!important}.save-feedback{position:fixed;right:24px;bottom:24px;z-index:10000;display:flex;align-items:center;gap:18px;max-width:min(460px,calc(100vw - 32px));padding:18px 18px 18px 22px;background:#292b26;color:#fff;border-radius:8px;box-shadow:0 8px 32px #0003;font:16px/1.5 var(--font)}.save-feedback[data-error="true"]{background:#8d3426}.save-feedback strong{display:block;font-size:18px}.save-feedback p{margin:3px 0 0;font-size:14px}.save-feedback button{flex:none;width:44px;height:44px;border:1px solid #ffffff60;background:transparent;color:inherit;border-radius:4px;font-size:24px;cursor:pointer}.removed-gallery{margin:18px 0;padding:14px;border:1px solid var(--line)}.removed-gallery summary{cursor:pointer;font-size:14px}.removed-gallery-list{display:grid;gap:8px;padding-top:12px}.removed-gallery-list button{min-height:44px;text-align:left}.site-save-row .button:disabled{opacity:.55;cursor:wait}@media(max-width:560px){.save-feedback{right:16px;bottom:16px;left:16px;max-width:none}}
-</style><link rel="stylesheet" href="assets/photo-viewer.css"><script src="assets/photo-viewer.js"></script><link rel="stylesheet" href="assets/client-jobs.css"><script src="assets/admin-jobs.js" defer></script><script src="assets/admin-gmail.js" defer></script><link rel="stylesheet" href="assets/admin-partners.css?v=20261130-1"><script src="assets/admin-partners.js?v=20261130-1" defer></script></head>
+</style><link rel="stylesheet" href="assets/photo-viewer.css"><script src="assets/photo-viewer.js"></script><link rel="stylesheet" href="assets/client-jobs.css"><script src="assets/admin-jobs.js?v=dog-orders-1" defer></script><script src="assets/admin-gmail.js" defer></script><link rel="stylesheet" href="assets/admin-partners.css?v=20261130-1"><script src="assets/admin-partners.js?v=20261130-1" defer></script></head>
 <body>
 <style>.site-page-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0}.site-page-tab{border:1px solid var(--line);background:transparent;padding:10px 13px;color:var(--muted);font:700 10px var(--font);letter-spacing:.06em;text-transform:uppercase;cursor:pointer}.site-page-tab.active{background:var(--accent);border-color:var(--accent);color:#fff}.site-photo-groups{display:grid;gap:23px}.site-photo-section{border-top:1px solid var(--line);padding-top:20px}.site-photo-section h3{font-size:15px;margin:0 0 12px}.site-photo-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.site-photo-card{min-width:0;background:#fbf9f3;border:1px solid var(--line);padding:10px}.site-photo-card img{display:block;width:100%;height:145px;object-fit:cover;background:var(--surface2)}.site-photo-card strong{display:block;margin:10px 0 8px;font-size:11px}.site-photo-card select{width:100%;padding:9px 8px;background:#fff;color:var(--text);border:1px solid var(--line);font:11px var(--font)}.site-photo-card .secondary{margin-top:8px;width:100%;padding:9px}.site-photo-card input{display:none}.site-photo-tools{display:grid;gap:7px}.site-editor-head{display:flex;align-items:center;justify-content:space-between;gap:18px}.site-upload-label{display:inline-flex;align-items:center;cursor:pointer;white-space:nowrap}.site-storage-note{margin-top:18px;padding:13px;background:#e2dccf;color:#5f6359;font-size:10px;line-height:1.65}.site-save-row{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-top:22px;padding-top:16px;border-top:1px solid var(--line)}@media(max-width:800px){.site-photo-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.site-editor-head{align-items:flex-start;flex-direction:column}.site-photo-grid{grid-template-columns:1fr}.site-photo-card img{height:210px}.site-save-row .button{width:100%}}</style>
 <header class="wrap top"><a class="brand" href="index.html">MD<span>Visuals</span></a><div class="admin-header-actions"><a class="back" href="index.html">Zpět na web</a><a class="admin-logout" href="/cdn-cgi/access/logout?returnTo=https%3A%2F%2Fmdvisuals.cz%2F">Odhlásit se</a></div></header>
@@ -73,7 +73,7 @@
 <div class="field"><label for="showSelect">Vybraná výstava</label><select id="showSelect"><option value="">Vyber výstavu z kalendáře</option></select></div>
 <div class="folder-picker"><strong>Vyber hlavní složku výstavy</strong><p>Podsložky se rozdělí do samostatných složek galerie. Vyber jednou a nahraj všechna plemena najednou.</p><input id="showFolderInput" type="file" webkitdirectory directory multiple accept="image/jpeg,image/png,image/webp,image/avif"><div class="picked" id="showFolderStatus">Zatím není vybraná žádná složka.</div></div>
 <div class="album-admin" id="showAlbums"></div>
-<div class="options"><label class="option"><input type="checkbox" checked disabled> Originál · plné rozlišení</label><label class="option"><input type="checkbox" checked id="showMakeWeb"> Web · maximálně 1 200 px</label><label class="option"><input type="checkbox" checked id="showMakeLarge"> Velká · maximálně 2 400 px</label><label class="option"><input type="checkbox" checked id="showMakePrint"> Plná · maximálně 4 000 px</label></div>
+<p class="help">Nahraj JPG do 25 MB. Veřejně se zveřejní menší náhled s vodoznakem. Originál zůstane soukromý až do úhrady.</p>
 <div class="actions"><button class="button" id="uploadShowPhotos" type="button" disabled>Nahrát fotografie k výstavě</button><button class="secondary" id="clearShowFolder" type="button">Vymazat výběr</button></div>
 <div class="event-status" id="showUploadStatus" aria-live="polite"></div>
 </div>
@@ -121,7 +121,7 @@
 <div class="field"><label for="jobClient">Jméno klienta</label><input id="jobClient" type="text" required maxlength="120" placeholder="Jméno a příjmení"></div>
 <div class="field"><label for="jobEmail">E-mail</label><input id="jobEmail" type="email" required maxlength="254" placeholder="klient@email.cz"></div>
 <div class="field"><label for="jobPhone">Telefon</label><input id="jobPhone" type="tel" placeholder="+420"></div>
-<div class="field"><label for="jobService">Typ zakázky</label><select id="jobService"><option>Fotografování</option><option>Grafika / banner</option><option>Snowpark</option><option>Jiné</option></select></div>
+<div class="field"><label for="jobService">Typ zakázky</label><select id="jobService"><option>Fotografování</option><option>Dog Shows</option><option>Grafika / banner</option><option>Snowpark</option><option>Jiné</option></select></div>
 <div class="field"><label for="jobPrice">Dohodnutá cena (Kč)</label><input id="jobPrice" type="number" min="0" step="1" placeholder="Např. 4500"></div>
 <div class="field"><label for="jobDue">Termín</label><input id="jobDue" type="date"></div>
 <div class="field full"><label for="jobStatus">Stav zakázky</label><select id="jobStatus"><option value="new">Nová zakázka</option><option value="agreed">Domluveno s klientem</option><option value="scheduled">Termín potvrzen</option><option value="active">Probíhá focení / realizace</option><option value="editing">Zpracování</option><option value="review">Předáno klientovi</option><option value="invoiced">Faktura odeslána</option><option value="paid">Faktura zaplacena</option></select><div class="job-status-help" id="jobStatusHelp"></div></div>
@@ -240,24 +240,42 @@ showFolderInput.addEventListener('change',collectDogShowFiles);
 showSelect.addEventListener('change',()=>{showUploadButton.disabled=!dogShowFiles.length||!selectedDogShowId});
 document.getElementById('clearShowFolder').addEventListener('click',()=>{releaseDogShowPreviews();showFolderInput.value='';dogShowFiles=[];dogShowAlbums={};showAlbums.innerHTML='';showFolderStatus.textContent='Zatím není vybraná žádná složka.';showUploadButton.disabled=true;setShowStatus('')});
 async function makeDogShowVariant(file,maxEdge){const resized=await makeVariant(file,maxEdge);return resized||file}
-showUploadButton.addEventListener('click',async()=>{
- const show=dogShowRecords.find(item=>item.id===selectedDogShowId);if(!show||!dogShowFiles.length)return;
- const sizes=[['web',1200,document.getElementById('showMakeWeb').checked],['large',2400,document.getElementById('showMakeLarge').checked],['print',4000,document.getElementById('showMakePrint').checked]].filter(item=>item[2]);
- if(!sizes.length){setShowStatus('Vyber alespoň jednu menší variantu souboru.',true);return}
- showUploadButton.disabled=true;setShowStatus(`Připravuji fotografie a varianty… 0 z ${dogShowFiles.length}`);let prepared=[];
+
+async function makePublicDogPreview(file){
+ const image=await createImageBitmap(file);
  try{
-  for(let i=0;i<dogShowFiles.length;i++){
-   const file=dogShowFiles[i],parts=file.webkitRelativePath.split('/'),album=parts.length>2?parts.slice(1,-1).join(' / '):'Fotografie bez podsložky',variants={};
-   for(const [key,edge] of sizes)variants[key]=await makeDogShowVariant(file,edge);
-   prepared.push({id:crypto.randomUUID?crypto.randomUUID():`photo-${Date.now()}-${i}`,showId:show.id,album,name:file.name,relativePath:parts.slice(1).join('/'),original:file,variants,createdAt:new Date().toISOString()});
-   if((i+1)%8===0||i===dogShowFiles.length-1){setShowStatus(`Připravuji fotografie a varianty… ${i+1} z ${dogShowFiles.length}`);await new Promise(resolve=>setTimeout(resolve,0))}
+  const ratio=Math.min(1,800/Math.max(image.width,image.height));
+  const canvas=document.createElement('canvas');
+  canvas.width=Math.max(1,Math.round(image.width*ratio));canvas.height=Math.max(1,Math.round(image.height*ratio));
+  const ctx=canvas.getContext('2d');ctx.drawImage(image,0,0,canvas.width,canvas.height);
+  ctx.fillStyle='rgba(255,255,255,.55)';ctx.strokeStyle='rgba(0,0,0,.4)';
+  ctx.font='bold '+Math.max(14,Math.round(canvas.width/24))+'px sans-serif';ctx.textAlign='center';
+  for(const y of [.24,.52,.8]){ctx.strokeText('MD VISUALS · NÁHLED',canvas.width/2,canvas.height*y);ctx.fillText('MD VISUALS · NÁHLED',canvas.width/2,canvas.height*y);}
+  return await new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error('Náhled se nepodařilo vytvořit.')),'image/jpeg',.78));
+ }finally{image.close();}
+}
+const dogUploadIds=new WeakMap();
+showUploadButton.addEventListener('click',async()=>{
+ const show=dogShowRecords.find(item=>item.id===selectedDogShowId);
+ const files=[...dogShowFiles];if(!show||!files.length||showUploadButton.disabled)return;
+ showUploadButton.disabled=true;showFolderInput.disabled=true;showSelect.disabled=true;
+ let done=0;
+ try{
+  for(const file of files){
+   if(!/\.jpe?g$/i.test(file.name)||!file.size||file.size>25*1024*1024)throw Error('Pro online galerii použij JPG do 25 MB.');
+   setShowStatus('Zveřejňuji '+(done+1)+' z '+files.length+' · '+file.name);
+   const parts=file.webkitRelativePath.split('/');
+   const folder=parts.length>2?parts.slice(1,-1).join(' / '):'Fotografie bez podsložky';
+   if(!dogUploadIds.has(file))dogUploadIds.set(file,crypto.randomUUID());
+   const form=new FormData();
+   for(const [key,value] of Object.entries({id:dogUploadIds.get(file),showId:show.id,date:show.startDate,event:show.name+' · '+show.city,folder,name:file.name}))form.set(key,value);
+   form.set('original',file);form.set('preview',await makePublicDogPreview(file),'nahled.jpg');
+   await siteApi(location.pathname+'?api=dog-upload',{method:'POST',body:form});
+   done++;
   }
-  try{for(let i=0;i<prepared.length;i+=25)await writeDogShowRecords('photos',prepared.slice(i,i+25));}
-  catch(error){dogShowMemoryFiles.push(...prepared);setShowStatus('Fotky jsou zpracované, ale prohlížeč nedovolil jejich trvalé uložení. Jsou dostupné pouze do zavření stránky.',true)}
-  show.photoCount=(show.photoCount||0)+prepared.length;show.albumCount=Object.keys(dogShowAlbums).length;try{await writeDogShowRecords('shows',[show])}catch(error){}
-  renderDogShowAdmin();if(!showUploadStatus.classList.contains('error'))setShowStatus(`Hotovo: ${prepared.length} fotografií z ${Object.keys(dogShowAlbums).length} složek je přiřazeno k výstavě „${show.name}“. Originály i zvolené varianty jsou připravené v lokální ukázce.`);
- }catch(error){setShowStatus('Některou fotografii se nepodařilo zpracovat. Zkus JPG/PNG/WebP soubory nebo nahraj složku znovu.',true)}
- showUploadButton.disabled=!dogShowFiles.length;
+  setShowStatus('Zveřejněno '+done+' fotografií. Originály se zpřístupní až po úhradě.');
+ }catch(error){setShowStatus('Zveřejněno '+done+' z '+files.length+' fotografií. '+error.message,true);}
+ finally{showUploadButton.disabled=!dogShowFiles.length;showFolderInput.disabled=false;showSelect.disabled=false;}
 });
 loadDogShows();
 

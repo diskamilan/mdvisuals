@@ -87,8 +87,8 @@ function validateJob(input) {
 async function filesFor(env,id) {
  let cursor;const files=[];do {const page=await env.MEDIA.list({prefix:FILES+id+'/',limit:500,include:['customMetadata'],...(cursor?{cursor}:{})});for(const object of page.objects){files.push({id:object.key.split('/').pop(),name:object.customMetadata?.name||'Soubor',size:object.size,type:object.customMetadata?.type||'application/octet-stream',uploadedAt:object.uploaded.toISOString(),preview:object.customMetadata?.preview==='true'});}cursor=page.truncated?page.cursor:null;}while(cursor&&files.length<10000);return files.sort((a,b)=>a.name.localeCompare(b.name,'cs',{numeric:true}));
 }
-async function serveFile(env,jobId,fileId,preview=false) {
- if(!ID.test(fileId||''))return reply({error:'Soubor nebyl nalezen.'},404);const object=await env.MEDIA.get(FILES+jobId+'/'+fileId);if(!object)return reply({error:'Soubor nebyl nalezen.'},404);
+async function serveFile(env,jobId,fileId,preview=false, dogPhotos=[]) {
+ if(!ID.test(fileId||''))return reply({error:'Soubor nebyl nalezen.'},404);const object=await env.MEDIA.get(dogPhotos.some(photo=>photo.id===fileId)?'private-dog-original/'+fileId:FILES+jobId+'/'+fileId);if(!object)return reply({error:'Soubor nebyl nalezen.'},404);
  const isImage=preview&&object.customMetadata?.preview==='true';const filename=(object.customMetadata?.name||'soubor').split('/').pop();
  const headers={'content-type':isImage?object.customMetadata.type:'application/octet-stream','content-disposition':`${isImage?'inline':'attachment'}; filename="soubor"; filename*=UTF-8''${encodeURIComponent(filename).replace(/['()*]/g,c=>'%'+c.charCodeAt(0).toString(16))}`,'content-length':String(object.size),'cache-control':'private, no-store','x-content-type-options':'nosniff','cross-origin-resource-policy':'same-origin','content-security-policy':"default-src 'none'; sandbox",'vary':'Cookie'};
  return new Response(object.body,{headers});
@@ -121,8 +121,8 @@ export async function handleJobsAdmin(request,env,url,context) {
   const {job}=await readJob(env,id);
   if(action==='job-access'&&request.method==='POST') {const input=await readJson(request);if(input.rotate){const oldDigest=await hash(normalizeCode(await codeFor(job)));const changed=await mutateJob(env,id,async j=>{j.accessSecret=random();j.accessEpoch=crypto.randomUUID();j.version++;for(const n of j.notifications)if(n.state!=='sent'){n.state='cancelled';delete n.body;}await addNotification(j,'access');});await indexAccess(env,changed);await env.MEDIA.delete(ACCESS+oldDigest+'.json');await sendPending(env,id).catch(()=>{});const final=(await readJob(env,id)).job;return reply({code:await codeFor(final),job:adminJob(final)});}await indexAccess(env,job);return reply({code:await codeFor(job)});}
   if(action==='job-notify'&&request.method==='POST') {const input=await readJson(request);if(input.kind==='files'||input.kind==='access'){if(input.kind==='files'&&!(await filesFor(env,id)).length)throw fail('Nejdřív nahraj soubory zakázky.');await mutateJob(env,id,async j=>{if(j.notifications.some(n=>n.kind===input.kind&&['pending','blocked','sending'].includes(n.state)))return;await addNotification(j,input.kind);});}await sendPending(env,id,true).catch(()=>{});return reply({job:adminJob((await readJob(env,id)).job)});}
-  if(action==='job-files'&&request.method==='GET')return reply({files:await filesFor(env,id)});
-  if(action==='job-file'&&request.method==='GET')return serveFile(env,id,url.searchParams.get('file'),url.searchParams.get('preview')==='1');
+  if(action==='job-files'&&request.method==='GET')return reply({files:await jobFiles(env,job,true)});
+  if(action==='job-file'&&request.method==='GET')return serveFile(env,id,url.searchParams.get('file'),url.searchParams.get('preview')==='1',job.dogPhotos);
   if(action==='job-file'&&request.method==='DELETE'){const file=url.searchParams.get('file');if(!ID.test(file||''))throw fail('Neplatný soubor.');await env.MEDIA.delete(FILES+id+'/'+file);return reply({ok:true});}
   if(action==='job-file'&&request.method==='POST') {
    const length=Number(request.headers.get('content-length'));if(!Number.isInteger(length)||length<=0||length>MAX_FILE)throw fail('Soubor musí mít nejvýše 25 MB a nesmí být prázdný.',413);
@@ -153,8 +153,33 @@ export async function handleClientApi(request,env,url) {
   }
   if(url.pathname==='/api/client-logout'&&request.method==='POST')return reply({ok:true},200,{'set-cookie':`${COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Strict`});
   const job=await clientJob(request,env);if(!job)throw fail('Pro otevření zakázky zadejte přístupový kód.',401);
-  if(url.pathname==='/api/client-job'&&request.method==='GET')return reply({job:{title:job.title,status:LABELS[job.status],service:job.service,dueDate:job.dueDate},files:await filesFor(env,job.id)});
-  if(url.pathname==='/api/client-file'&&request.method==='GET')return serveFile(env,job.id,url.searchParams.get('file'),url.searchParams.get('preview')==='1');
+  if(url.pathname==='/api/client-job'&&request.method==='GET')return reply({job:{title:job.title,status:job.dogPhotos&&job.status==='new'?'Čeká na fakturu':LABELS[job.status],service:job.service,dueDate:job.dueDate},files:await jobFiles(env,job)});
+  if(url.pathname==='/api/client-file'&&request.method==='GET'){
+   if(job.dogPhotos&&job.status!=='paid')throw fail('Soubory budou dostupné po úhradě.',403);
+   return serveFile(env,job.id,url.searchParams.get('file'),url.searchParams.get('preview')==='1',job.dogPhotos);
+  }
   throw fail('Stránka nebyla nalezena.',404);
  }catch(error){return reply({error:error.status?error.message:'Klientská galerie je dočasně nedostupná. Zkuste to prosím později.'},error.status||503);}
+}
+
+export async function createDogOrder(env,order,context) {
+ const {id,name,email,billing,photos,price}=order;
+ const groups=[...new Set(photos.map(p=>p.event+' · '+p.folder))];
+ const data=validateJob({title:('Dog Shows · '+groups.join(' / ')).slice(0,160),clientName:name,email,service:'Dog Shows',status:'new',price,notes:'Fakturační údaje: '+billing+'\n'+groups.join('\n').slice(0,4000)});
+ const job={...data,id,version:1,dogPhotos:photos,createdAt:now(),updatedAt:now(),accessSecret:random(),accessEpoch:crypto.randomUUID(),notifications:[]};
+ await addNotification(job,'created');
+ job.notifications[0].body='Potvrzujeme přijetí objednávky Dog Shows na '+photos.length+' fotografií. Celková cena je '+price+' Kč. Fakturu s údaji k převodu zašleme e-mailem. Vybrané fotografie budou dostupné po připsání platby.\n\n'+job.notifications[0].body;
+ job.notifications.push({id:crypto.randomUUID(),kind:'dog-order',to:'diskamilan@gmail.com',state:'pending',createdAt:now(),attempts:0,subject:'Nová objednávka Dog Shows',body:name+' · '+email+'\nFakturační údaje: '+billing+'\nCelkem: '+price+' Kč\n'+photos.map(p=>p.event+' · '+p.folder+' · '+p.name).join('\n')+'\nZakázku najdeš v https://mdvisuals.cz/admin'});
+ if(!await putJob(env,job,null)){
+  const existing=(await readJob(env,id)).job;
+  if(!existing.dogPhotos||existing.email!==email||existing.clientName!==name||existing.dogPhotos.map(p=>p.id).join()!==photos.map(p=>p.id).join())throw fail('Objednávka má jiné údaje.',409);
+ }
+ context.waitUntil(sendPending(env,id).catch(()=>{}));
+}
+
+async function jobFiles(env,job,admin=false){
+ if(!job.dogPhotos)return filesFor(env,job.id);
+ if(!admin&&job.status!=='paid')return [];
+ const selected=job.dogPhotos.map(p=>({id:p.id,name:p.folder+' / '+p.name,size:p.size,type:'image/jpeg',preview:true,dogPreview:'/api/dog-preview?id='+p.id}));
+ return [...selected,...await filesFor(env,job.id)];
 }
