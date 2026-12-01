@@ -67,7 +67,7 @@ async function sendPending(env,id,force=false) {
    const claim=crypto.randomUUID();await mutateJob(env,id,j=>{const n=j.notifications.find(n=>n.id===item.id);if(n?.state!=='pending')return;n.state='sending';n.claim=claim;n.sendingAt=Date.now();n.attempts++;});
    const current=(await readJob(env,id)).job.notifications.find(n=>n.id===item.id);if(current?.claim!==claim||current.state!=='sending')continue;
    processed++;
-   try {const messageId=await deliver(env,current,selectedProvider);await mutateJob(env,id,j=>{const n=j.notifications.find(n=>n.id===item.id);if(n?.claim!==claim)return;n.state='sent';n.sentAt=now();n.messageId=messageId;delete n.body;delete n.error;});}
+   try {const messageId=await deliver(env,current,selectedProvider);await mutateJob(env,id,j=>{const n=j.notifications.find(n=>n.id===item.id);if(n?.claim!==claim)return;n.state='sent';n.sentAt=now();n.messageId=messageId;delete n.body;delete n.termsAttachment;delete n.error;});}
    catch(error){await mutateJob(env,id,j=>{const n=j.notifications.find(n=>n.id===item.id);if(n?.claim!==claim)return;n.state=error.blocked?'blocked':error.uncertain||selectedProvider==='cloudflare'?'uncertain':'pending';n.blockedProvider=selectedProvider;n.blockedAt=Date.now();n.error=error.message;n.nextAttempt=Date.now()+Math.min(21600000,60000*2**Math.min(n.attempts,8));});if(error.blocked)break;}
   }
   await mutateJob(env,id,j=>{for(const n of j.notifications)if(n.state==='sending'&&n.sendingAt<Date.now()-180000){n.state='uncertain';n.error='Výsledek odeslání nelze potvrdit. Před novým odesláním zkontroluj zprávu u poskytovatele.';}});
@@ -170,6 +170,7 @@ export async function createDogOrder(env,order,context) {
  const job={...data,id,version:1,dogTermsVersion,dogPhotos:photos,createdAt:now(),updatedAt:now(),accessSecret:random(),accessEpoch:crypto.randomUUID(),notifications:[]};
  await addNotification(job,'created');
  job.notifications[0].body='Potvrzujeme přijetí objednávky Dog Shows na '+photos.length+' fotografií. Celková cena je '+price+' Kč. Fakturu s údaji k převodu zašleme e-mailem. Vybrané fotografie budou dostupné po připsání platby.\n\n'+job.notifications[0].body+'\n\nObjednané fotografie:\n'+photos.map(p=>p.event+' · '+p.folder+' · '+p.name).join('\n')+'\n\nObchodní podmínky Dog Shows · '+dogTermsVersion+'\n\n'+dogTermsText;
+ job.notifications[0].termsAttachment=dogTermsText;
  job.notifications.push({id:crypto.randomUUID(),kind:'dog-order',to:'diskamilan@gmail.com',state:'pending',createdAt:now(),attempts:0,subject:'Nová objednávka Dog Shows',body:name+' · '+email+'\nFakturační údaje: '+billing+'\nCelkem: '+price+' Kč\n'+photos.map(p=>p.event+' · '+p.folder+' · '+p.name).join('\n')+'\nZakázku najdeš v https://mdvisuals.cz/admin'});
  if(!await putJob(env,job,null)){
   const existing=(await readJob(env,id)).job;

@@ -120,7 +120,17 @@ function encodedHeader(value){
 }
 export async function sendGmailNotification(env,notification){
  const token=await accessToken(env);if(!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(notification.to)||/[\r\n]/.test(notification.to))throw blocked('E-mail klienta má neplatný formát.');
- const mime=[`From: MD Visuals <${SENDER}>`,`To: ${notification.to}`,`Reply-To: ${SENDER}`,`Subject: ${encodedHeader(notification.subject)}`,`Date: ${new Date().toUTCString()}`,`Message-ID: <${notification.id}@mdvisuals.cz>`,'MIME-Version: 1.0','Content-Type: text/plain; charset=UTF-8','Content-Transfer-Encoding: base64','',base64(encode.encode(notification.body)).match(/.{1,76}/g).join('\r\n')].join('\r\n');
+
+ const headers=[`From: MD Visuals <${SENDER}>`,`To: ${notification.to}`,`Reply-To: ${SENDER}`,`Subject: ${encodedHeader(notification.subject)}`,`Date: ${new Date().toUTCString()}`,`Message-ID: <${notification.id}@mdvisuals.cz>`,'MIME-Version: 1.0'];
+ const mimeBase64=value=>(base64(encode.encode(value)).match(/.{1,76}/g)||[]).join('\r\n');
+ const body=['Content-Type: text/plain; charset=UTF-8','Content-Transfer-Encoding: base64','',mimeBase64(notification.body)];
+ const boundary='mdvisuals-'+crypto.randomUUID();
+ const parts=notification.termsAttachment
+   ? ['Content-Type: multipart/mixed; boundary="'+boundary+'"','','--'+boundary,...body,'--'+boundary,
+      'Content-Type: text/plain; charset=UTF-8','Content-Disposition: attachment; filename="obchodni-podminky-dog-shows.txt"',
+      'Content-Transfer-Encoding: base64','',mimeBase64(notification.termsAttachment),'--'+boundary+'--','']
+   : body;
+ const mime=[...headers,...parts].join('\r\n');
  let response;try{response=await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send',{method:'POST',headers:{authorization:'Bearer '+token,'content-type':'application/json'},body:JSON.stringify({raw:base64url(encode.encode(mime))}),signal:AbortSignal.timeout(20000)});}catch{throw Object.assign(new Error('Google nevrátil potvrzení odeslání. Před opakováním zkontroluj složku Odeslané v Gmailu.'),{uncertain:true});}
  const data=await response.json().catch(()=>({}));if(response.ok&&data.id)return data.id;
  if(response.ok||response.status>=500)throw Object.assign(new Error('Výsledek odeslání nelze potvrdit. Zkontroluj složku Odeslané v Gmailu.'),{uncertain:true});
