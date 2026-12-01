@@ -1,3 +1,4 @@
+import {dogTermsVersion} from './dog-show-terms.mjs';
 
 import {createDogOrder} from './jobs.mjs';
 
@@ -48,6 +49,7 @@ export async function handleDogOrders(request,env,url,context) {
   const length=Number(request.headers.get('content-length'));
   if(!length||length>8192)return reply({error:'Objednávka je příliš dlouhá.'},413);
   const data=await request.json();
+  if(data?.terms!==dogTermsVersion)return reply({error:'Potvrďte aktuální obchodní podmínky. Pokud je stránka otevřená delší dobu, obnovte ji.'},400);
   if(!uuid.test(data.id)||data.website||!Array.isArray(data.photos)||!data.photos.length||data.photos.length>50||data.photos.some(id=>!uuid.test(id)))return reply({error:'Vyberte 1 až 50 skutečných fotografií.'},400);
   const name=clean(data.name,120),email=clean(data.email,254).toLowerCase(),billing=clean(data.billing,500);
   if(!name||!billing||!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(email))return reply({error:'Vyplňte jméno, e-mail a fakturační adresu.'},400);

@@ -1,3 +1,4 @@
+import {dogTermsText,dogTermsVersion} from './dog-show-terms.mjs';
 import { gmailStatus, sendGmailNotification } from './gmail.mjs';
 // Private client jobs. All keys below are outside the public /media/ namespace.
 const JOBS = 'private-jobs/';
@@ -166,9 +167,9 @@ export async function createDogOrder(env,order,context) {
  const {id,name,email,billing,photos,price}=order;
  const groups=[...new Set(photos.map(p=>p.event+' · '+p.folder))];
  const data=validateJob({title:('Dog Shows · '+groups.join(' / ')).slice(0,160),clientName:name,email,service:'Dog Shows',status:'new',price,notes:'Fakturační údaje: '+billing+'\n'+groups.join('\n').slice(0,4000)});
- const job={...data,id,version:1,dogPhotos:photos,createdAt:now(),updatedAt:now(),accessSecret:random(),accessEpoch:crypto.randomUUID(),notifications:[]};
+ const job={...data,id,version:1,dogTermsVersion,dogPhotos:photos,createdAt:now(),updatedAt:now(),accessSecret:random(),accessEpoch:crypto.randomUUID(),notifications:[]};
  await addNotification(job,'created');
- job.notifications[0].body='Potvrzujeme přijetí objednávky Dog Shows na '+photos.length+' fotografií. Celková cena je '+price+' Kč. Fakturu s údaji k převodu zašleme e-mailem. Vybrané fotografie budou dostupné po připsání platby.\n\n'+job.notifications[0].body;
+ job.notifications[0].body='Potvrzujeme přijetí objednávky Dog Shows na '+photos.length+' fotografií. Celková cena je '+price+' Kč. Fakturu s údaji k převodu zašleme e-mailem. Vybrané fotografie budou dostupné po připsání platby.\n\n'+job.notifications[0].body+'\n\nObjednané fotografie:\n'+photos.map(p=>p.event+' · '+p.folder+' · '+p.name).join('\n')+'\n\nObchodní podmínky Dog Shows · '+dogTermsVersion+'\n\n'+dogTermsText;
  job.notifications.push({id:crypto.randomUUID(),kind:'dog-order',to:'diskamilan@gmail.com',state:'pending',createdAt:now(),attempts:0,subject:'Nová objednávka Dog Shows',body:name+' · '+email+'\nFakturační údaje: '+billing+'\nCelkem: '+price+' Kč\n'+photos.map(p=>p.event+' · '+p.folder+' · '+p.name).join('\n')+'\nZakázku najdeš v https://mdvisuals.cz/admin'});
  if(!await putJob(env,job,null)){
   const existing=(await readJob(env,id)).job;
