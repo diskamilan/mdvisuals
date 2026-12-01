@@ -9,3 +9,7 @@
 .partners-logo img{display:block;width:100%;height:46px;object-fit:contain;object-position:center}
 .partners-logo a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media(max-width:760px){.partners-inner{display:block;padding-top:20px;padding-bottom:12px}.partners-heading{font-size:14px;margin-bottom:8px}.partners-logos{gap:20px}.partners-logo{flex-basis:128px}.partners-logo img{height:42px}}
+
+.partners-strip{border-top:1px solid var(--line)}
+.partners-logo img{height:56px}
+@media(max-width:760px){.partners-logo img{height:52px}}
