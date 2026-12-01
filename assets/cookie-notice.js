@@ -5,7 +5,7 @@
   const measurementId = 'G-Y1VLP6F1SJ';
   const storageKey = 'mdvisuals-consent-v2';
   const lifetime = 180 * 24 * 60 * 60 * 1000;
-  const publicPaths = /^\/(?:index(?:\.html)?|cookies(?:\.html)?|dog-shows(?:\.html)?|kategorie\/(?:produkty|sport|zvirata|snowparky)(?:\.html)?)?\/?$/;
+  const publicPaths = /^\/(?:index(?:\.html)?|cookies(?:\.html)?|dog-shows(?:\.html)?|kategorie\/(?:produkty|sport|zvirata|snowparky|grafika)(?:\.html)?)?\/?$/;
   const measurable = location.hostname === 'mdvisuals.cz' && publicPaths.test(location.pathname);
   let choice = null;
   let tagStarted = false;
