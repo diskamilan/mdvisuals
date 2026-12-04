@@ -1,4 +1,5 @@
 import { handlePublicPartners, handlePartnersAdmin } from './partners.mjs';
+import { handleTrialGallery } from './trial-gallery.mjs';
 import {uploadDogPhoto,handleDogOrders} from './dog-orders.mjs';
 import { handleGmailAdmin, handleGmailCallback } from './gmail.mjs';
 import { handleJobsAdmin, handleClientApi, retryJobEmails } from './jobs.mjs';
@@ -426,6 +427,7 @@ export default {
     const url = new URL(request.url);
     if (url.pathname === "/api/gmail-callback") return handleGmailCallback(request, env, url);
     if (url.pathname.startsWith("/api/client-")) return handleClientApi(request, env, url);
+    if (url.pathname === "/api/boc-praha") return handleTrialGallery(request, env, url);
     if (["/api/dog-catalog","/api/dog-preview","/api/dog-order"].includes(url.pathname)) return handleDogOrders(request,env,url,context);
     if (url.pathname === "/api/contact") return handleContact(request, env);
     if (url.pathname === "/api/partners" && request.method === "GET") return handlePublicPartners(env);
