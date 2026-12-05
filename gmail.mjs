@@ -123,7 +123,19 @@ export async function sendGmailNotification(env,notification){
 
  const headers=[`From: MD Visuals <${SENDER}>`,`To: ${notification.to}`,`Reply-To: ${SENDER}`,`Subject: ${encodedHeader(notification.subject)}`,`Date: ${new Date().toUTCString()}`,`Message-ID: <${notification.id}@mdvisuals.cz>`,'MIME-Version: 1.0'];
  const mimeBase64=value=>(base64(encode.encode(value)).match(/.{1,76}/g)||[]).join('\r\n');
- const body=['Content-Type: text/plain; charset=UTF-8','Content-Transfer-Encoding: base64','',mimeBase64(notification.body)];
+ const plain=['Content-Type: text/plain; charset=UTF-8','Content-Transfer-Encoding: base64','',mimeBase64(notification.body)];
+ const escapeHtml=value=>value.replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+ const highlight=notification.body.includes('https://mdvisuals.cz/#klientska-zona') && notification.body.includes('Přístupový kód:');
+ let body=plain;
+ if(highlight){
+  const html=notification.body.split('\n').map(line=>{
+   if(line==='https://mdvisuals.cz/#klientska-zona')return '<strong><a href="https://mdvisuals.cz/#klientska-zona">https://mdvisuals.cz/#klientska-zona</a></strong>';
+   if(line.startsWith('Přístupový kód:'))return '<strong>'+escapeHtml(line)+'</strong>';
+   return escapeHtml(line);
+  }).join('<br>');
+  const alternative='mdvisuals-alt-'+crypto.randomUUID();
+  body=['Content-Type: multipart/alternative; boundary="'+alternative+'"','','--'+alternative,...plain,'--'+alternative,'Content-Type: text/html; charset=UTF-8','Content-Transfer-Encoding: base64','',mimeBase64('<!doctype html><html><body style="font-family:Arial,sans-serif;line-height:1.55">'+html+'</body></html>'),'--'+alternative+'--'];
+ }
  const boundary='mdvisuals-'+crypto.randomUUID();
  const parts=notification.termsAttachment
    ? ['Content-Type: multipart/mixed; boundary="'+boundary+'"','','--'+boundary,...body,'--'+boundary,
