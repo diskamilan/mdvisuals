@@ -29,7 +29,7 @@ async function readJson(request,max=32768) {
  const data=new Uint8Array(size);let offset=0;for(const chunk of chunks){data.set(chunk,offset);offset+=chunk.length;}
  try{const result=JSON.parse(new TextDecoder().decode(data));if(!result||Array.isArray(result)||typeof result!=='object')throw 0;return result;}catch{throw fail('Neplatné údaje.');}
 }
-async function readJob(env,id) {if(!ID.test(id||''))throw fail('Zakázka nebyla nalezena.',404);const object=await env.MEDIA.get(key(id));if(!object)throw fail('Zakázka nebyla nalezena.',404);return {job:await object.json(),etag:object.etag};}
+async function readJob(env,id) {if(!ID.test(id||''))throw fail('Zakázka nebyla nalezena.',404);const object=await env.MEDIA.get(key(id));if(!object)throw fail('Zakázka nebyla nalezena.',404);const job=await object.json();if(job.deleted)throw fail('Zakázka nebyla nalezena.',404);return {job,etag:object.etag};}
 async function putJob(env,job,etag) {return env.MEDIA.put(key(job.id),JSON.stringify(job),{onlyIf:etag?{etagMatches:etag}:{etagDoesNotMatch:'*'},httpMetadata:{contentType:'application/json'},customMetadata:{pending:String(job.notifications.some(n=>['pending','sending','blocked'].includes(n.state)))}});}
 async function mutateJob(env,id,fn) {for(let n=0;n<6;n++){const {job,etag}=await readJob(env,id);await fn(job);if(await putJob(env,job,etag))return job;}throw fail('Zakázku právě mění jiné okno. Obnov přehled a zkus to znovu.',409);}
 function adminJob(job){const {accessSecret,notifications,...data}=job;return {...data,notifications:notifications.map(({id,kind,state,createdAt,sentAt,error,to})=>({id,kind,state,createdAt,sentAt,error,to}))};}
@@ -114,9 +114,9 @@ export async function handleJobsAdmin(request,env,url,context) {
   if(request.method!=='GET'&&!sameOrigin(request))throw fail('Otevři administraci přímo na této doméně.',403);
   const action=url.searchParams.get('api');const id=url.searchParams.get('id');
   if(action==='jobs'&&request.method==='GET') {
-   const page=await env.MEDIA.list({prefix:JOBS,limit:20,...(url.searchParams.get('cursor')?{cursor:url.searchParams.get('cursor')}:{})});const jobs=[];
-   for(const object of page.objects){const stored=await env.MEDIA.get(object.key);if(stored){const job=await stored.json();jobs.push(adminJob(job));}}
-   return reply({jobs,cursor:page.truncated?page.cursor:null,emailProvider:await provider(env)});
+   const page=await env.MEDIA.list({prefix:JOBS,limit:20,...(url.searchParams.get('cursor')?{cursor:url.searchParams.get('cursor')}:{})});const jobs=[],deletedIds=[];
+   for(const object of page.objects){const stored=await env.MEDIA.get(object.key);if(stored){const job=await stored.json();if(job.deleted)deletedIds.push(job.id);else jobs.push(adminJob(job));}}
+   return reply({jobs,deletedIds,cursor:page.truncated?page.cursor:null,emailProvider:await provider(env)});
   }
   if(action==='job-save'&&request.method==='POST') {
    const input=await readJson(request);const data=validateJob(input);if(!ID.test(input.id||''))throw fail('Neplatné označení zakázky.');
@@ -141,6 +141,21 @@ export async function handleJobsAdmin(request,env,url,context) {
    // Mail runs in the request so the response can report the provider result honestly.
    await sendPending(env,job.id).catch(()=>{});
    return reply({job:adminJob((await readJob(env,job.id)).job),created,invoiceNotificationId,emailProvider:await provider(env)});
+  }
+  if(action==='job-delete'&&request.method==='POST') {
+   const input=await readJson(request);const lockKey='private-job-mail-locks/'+id;const lock=await env.MEDIA.get(lockKey);const previous=lock?await lock.json():null;
+   if(previous?.until>Date.now())throw fail('Zakázka se právě zpracovává. Zkus smazání za chvíli.',409);
+   const token=crypto.randomUUID();const held=await env.MEDIA.put(lockKey,JSON.stringify({token,until:Date.now()+120000}),{onlyIf:lock?{etagMatches:lock.etag}:{etagDoesNotMatch:'*'}});
+   if(!held)throw fail('Zakázka se právě zpracovává. Zkus to znovu.',409);
+   try {
+    const {job,etag}=await readJob(env,id);if(job.version!==input.version)throw fail('Zakázka se mezitím změnila. Obnov přehled a zkus to znovu.',409);
+    const digest=await hash(normalizeCode(await codeFor(job)));
+    const tombstone={id,deleted:true,deletedAt:now(),notifications:[]};
+    if(!await putJob(env,tombstone,etag))throw fail('Zakázka se mezitím změnila. Obnov přehled a zkus to znovu.',409);
+    await env.MEDIA.delete(ACCESS+digest+'.json');
+    for(const prefix of [FILES+id+'/', 'private-invoices/'+id+'/']) {let cursor;do{const page=await env.MEDIA.list({prefix,limit:500,...(cursor?{cursor}:{})});if(page.objects.length)await env.MEDIA.delete(page.objects.map(item=>item.key));cursor=page.truncated?page.cursor:null;}while(cursor);}
+    return reply({ok:true});
+   } finally {const current=await env.MEDIA.get(lockKey);if(current&&(await current.json()).token===token)await env.MEDIA.delete(lockKey);}
   }
   const {job}=await readJob(env,id);
   if(action==='job-access'&&request.method==='POST') {const input=await readJson(request);if(input.rotate){const oldDigest=await hash(normalizeCode(await codeFor(job)));const changed=await mutateJob(env,id,async j=>{j.accessSecret=random();j.accessEpoch=crypto.randomUUID();j.version++;for(const n of j.notifications)if(n.state!=='sent'){n.state='cancelled';delete n.body;}await addNotification(j,'access');});await indexAccess(env,changed);await env.MEDIA.delete(ACCESS+oldDigest+'.json');await sendPending(env,id).catch(()=>{});const final=(await readJob(env,id)).job;return reply({code:await codeFor(final),job:adminJob(final)});}await indexAccess(env,job);return reply({code:await codeFor(job)});}
@@ -215,3 +230,4 @@ async function jobFiles(env,job,admin=false){
  const selected=job.dogPhotos.map(p=>({id:p.id,name:p.folder+' / '+p.name,size:p.size,type:'image/jpeg',preview:true,dogPreview:'/api/dog-preview?id='+p.id}));
  return [...selected,...await filesFor(env,job.id)];
 }
+
