@@ -282,6 +282,7 @@ loadDogShows();
 // Shared photo editor backed by the site's Cloudflare Worker and R2 bucket.
 const sitePhotoPages=[
  {id:'home',label:'Úvodní stránka',slots:[
+  {slot:'home-dog-shows',label:'Banner Dog Shows na úvodní stránce',defaultSrc:'/assets/boc-praha/01.jpg'},
   {slot:'home-hero',label:'Hlavní fotografie na úvodní stránce',defaultSrc:'https://images.unsplash.com/photo-1552053831-71594a27632d?auto=format&fit=crop&w=1400&q=85'},
   {slot:'home-products',label:'Portfolio · Produkty',defaultSrc:'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=900&q=85'},
   {slot:'home-sport',label:'Portfolio · Sport',defaultSrc:'https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=900&q=85'},

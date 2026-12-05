@@ -16,7 +16,7 @@ const MEDIA_KEY_PATTERN = /^site-media\/[0-9a-f-]+\.(jpg|png|webp|avif)$/i;
 const GALLERY_ID_PATTERN = /^[a-z0-9-]{1,80}$/i;
 const ALLOWED_SLOTS = new Set([
   "home-graphics", "graphics-hero", "graphics-1", "graphics-2", "graphics-3",
-  "home-hero", "home-products", "home-sport", "home-animals", "home-snowparks", "home-about",
+  "home-dog-shows", "home-hero", "home-products", "home-sport", "home-animals", "home-snowparks", "home-about",
   "products-hero", "products-1", "products-2", "products-3",
   "sport-hero", "sport-1", "sport-2", "sport-3",
   "animals-hero", "animals-1", "animals-2", "animals-3",
