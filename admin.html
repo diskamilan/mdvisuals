@@ -248,8 +248,8 @@ async function makePublicDogPreview(file){
   const canvas=document.createElement('canvas');
   canvas.width=Math.max(1,Math.round(image.width*ratio));canvas.height=Math.max(1,Math.round(image.height*ratio));
   const ctx=canvas.getContext('2d');ctx.drawImage(image,0,0,canvas.width,canvas.height);
-  ctx.fillStyle='rgba(255,255,255,.55)';ctx.strokeStyle='rgba(0,0,0,.4)';
-  ctx.font='bold '+Math.max(14,Math.round(canvas.width/24))+'px sans-serif';ctx.textAlign='center';
+  ctx.fillStyle='rgba(255,255,255,.30)';ctx.strokeStyle='rgba(0,0,0,.26)';
+  ctx.font='bold '+Math.max(14,Math.round(canvas.width/32))+'px sans-serif';ctx.textAlign='center';
   for(const y of [.24,.52,.8]){ctx.strokeText('MD VISUALS · NÁHLED',canvas.width/2,canvas.height*y);ctx.fillText('MD VISUALS · NÁHLED',canvas.width/2,canvas.height*y);}
   return await new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error('Náhled se nepodařilo vytvořit.')),'image/jpeg',.78));
  }finally{image.close();}
