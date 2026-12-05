@@ -42,7 +42,11 @@ async function addNotification(job,kind) {
  job.notifications=job.notifications.filter(n=>n.state==='pending'||n.state==='blocked'||n.state==='uncertain'||n.state==='sending').concat(job.notifications.filter(n=>n.state==='sent'||n.state==='cancelled').slice(-30));
 }
 async function deliver(env,notification,selectedProvider) {
- if(selectedProvider==='gmail')return sendGmailNotification(env,notification);
+ if(selectedProvider==='gmail'){
+  if(notification.invoiceKey){const file=await env.MEDIA.get(notification.invoiceKey);if(!file)throw Object.assign(new Error('Příloha faktury není dostupná.'),{blocked:true});notification={...notification,invoiceBytes:new Uint8Array(await file.arrayBuffer())};}
+  return sendGmailNotification(env,notification);
+ }
+ if(notification.invoiceKey)throw Object.assign(new Error('Odesílání faktur vyžaduje připojený Gmail.'),{blocked:true});
  if(selectedProvider==='unconfigured')throw Object.assign(new Error('E-mailová služba čeká na aktivaci. Zpráva není odeslaná.'),{blocked:true});
  if(notification.termsAttachment) notification={...notification,body:notification.body+'\n\nObchodní podmínky:\n\n'+notification.termsAttachment};
  if(selectedProvider==='resend') {
@@ -113,7 +117,9 @@ export async function handleJobsAdmin(request,env,url,context) {
    const created=!old;const changedEmail=old&&old.job.email!==data.email;const job={...(old?.job||{}),...data,shortCode:old ? !!old.job.shortCode : true,id:input.id,version:(old?.job.version||0)+1,createdAt:old?.job.createdAt||(input.import&&/^\d{4}-\d{2}-\d{2}T/.test(input.createdAt||'')?input.createdAt:now()),updatedAt:now(),accessSecret:created||changedEmail?random():old.job.accessSecret,accessEpoch:created||changedEmail?crypto.randomUUID():old.job.accessEpoch,notifications:old?.job.notifications||[]};
    if(changedEmail)for(const n of job.notifications)if(n.state!=='sent'){n.state='cancelled';delete n.body;}
    if(job.notifications.filter(n=>n.state==='pending'||n.state==='blocked').length>=200)throw fail('Nejdřív vyřiď čekající e-maily této zakázky.',409);
-   if(!input.import){if(created)await addNotification(job,'created');else if(changedEmail)await addNotification(job,'access');else if(old.job.status!==job.status)await addNotification(job,'status');}
+   if(input.invoiceKey){if(!old||data.status!=='invoiced'||!/^private-invoices\/[a-zA-Z0-9-]+\/[a-zA-Z0-9-]+\.pdf$/.test(input.invoiceKey)||!input.invoiceKey.startsWith('private-invoices/'+input.id+'/')||!await env.MEDIA.head(input.invoiceKey))throw fail('Fakturu se nepodařilo ověřit.');}
+   if(!input.import){if(created)await addNotification(job,'created');else if(changedEmail)await addNotification(job,'access');else if(old.job.status!==job.status||input.invoiceKey)await addNotification(job,'status');}
+   if(input.invoiceKey){const n=job.notifications[job.notifications.length-1];n.invoiceKey=input.invoiceKey;n.subject='MD Visuals · Faktura k úhradě · '+job.title;n.body='V příloze zasílám fakturu k úhradě. Po připsání platby vám zpřístupním objednané fotografie.\n\n'+n.body;}
    if(!await putJob(env,job,old?.etag))throw fail('Zakázku změnilo jiné okno. Obnov přehled.',409);
    await indexAccess(env,job); // Index after commit; cannot grant access before the job exists.
    // Mail runs in the request so the response can report the provider result honestly.
@@ -123,6 +129,11 @@ export async function handleJobsAdmin(request,env,url,context) {
   const {job}=await readJob(env,id);
   if(action==='job-access'&&request.method==='POST') {const input=await readJson(request);if(input.rotate){const oldDigest=await hash(normalizeCode(await codeFor(job)));const changed=await mutateJob(env,id,async j=>{j.accessSecret=random();j.accessEpoch=crypto.randomUUID();j.version++;for(const n of j.notifications)if(n.state!=='sent'){n.state='cancelled';delete n.body;}await addNotification(j,'access');});await indexAccess(env,changed);await env.MEDIA.delete(ACCESS+oldDigest+'.json');await sendPending(env,id).catch(()=>{});const final=(await readJob(env,id)).job;return reply({code:await codeFor(final),job:adminJob(final)});}await indexAccess(env,job);return reply({code:await codeFor(job)});}
   if(action==='job-notify'&&request.method==='POST') {const input=await readJson(request);if(input.kind==='files'||input.kind==='access'){if(input.kind==='files'&&!(await filesFor(env,id)).length)throw fail('Nejdřív nahraj soubory zakázky.');await mutateJob(env,id,async j=>{if(j.notifications.some(n=>n.kind===input.kind&&['pending','blocked','sending'].includes(n.state)))return;await addNotification(j,input.kind);});}await sendPending(env,id,true).catch(()=>{});return reply({job:adminJob((await readJob(env,id)).job)});}
+  if(action==='job-invoice'&&request.method==='POST'){
+   const length=Number(request.headers.get('content-length'));if(!Number.isInteger(length)||length<5||length>5*1024*1024)throw fail('Faktura musí být PDF do 5 MB.',413);
+   const bytes=new Uint8Array(await request.arrayBuffer());if(bytes.length!==length||new TextDecoder().decode(bytes.slice(0,5))!=='%PDF-')throw fail('Vyber platný PDF soubor.');
+   const invoiceKey='private-invoices/'+id+'/'+crypto.randomUUID()+'.pdf';await env.MEDIA.put(invoiceKey,bytes,{httpMetadata:{contentType:'application/pdf'}});return reply({invoiceKey});
+  }
   if(action==='job-files'&&request.method==='GET')return reply({files:await jobFiles(env,job,true)});
   if(action==='job-file'&&request.method==='GET')return serveFile(env,id,url.searchParams.get('file'),url.searchParams.get('preview')==='1',job.dogPhotos);
   if(action==='job-file'&&request.method==='DELETE'){const file=url.searchParams.get('file');if(!ID.test(file||''))throw fail('Neplatný soubor.');await env.MEDIA.delete(FILES+id+'/'+file);return reply({ok:true});}

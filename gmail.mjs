@@ -137,11 +137,12 @@ export async function sendGmailNotification(env,notification){
   body=['Content-Type: multipart/alternative; boundary="'+alternative+'"','','--'+alternative,...plain,'--'+alternative,'Content-Type: text/html; charset=UTF-8','Content-Transfer-Encoding: base64','',mimeBase64('<!doctype html><html><body style="font-family:Arial,sans-serif;line-height:1.55">'+html+'</body></html>'),'--'+alternative+'--'];
  }
  const boundary='mdvisuals-'+crypto.randomUUID();
- const parts=notification.termsAttachment
-   ? ['Content-Type: multipart/mixed; boundary="'+boundary+'"','','--'+boundary,...body,'--'+boundary,
-      'Content-Type: text/plain; charset=UTF-8','Content-Disposition: attachment; filename="obchodni-podminky-dog-shows.txt"',
-      'Content-Transfer-Encoding: base64','',mimeBase64(notification.termsAttachment),'--'+boundary+'--','']
-   : body;
+ const attachments=[];
+ if(notification.termsAttachment)attachments.push(['text/plain; charset=UTF-8','obchodni-podminky-dog-shows.txt',mimeBase64(notification.termsAttachment)]);
+ if(notification.invoiceBytes)attachments.push(['application/pdf','faktura.pdf',(base64(notification.invoiceBytes).match(/.{1,76}/g)||[]).join('\r\n')]);
+ const parts=attachments.length
+  ? ['Content-Type: multipart/mixed; boundary="'+boundary+'"','','--'+boundary,...body,...attachments.flatMap(([type,name,data])=>['--'+boundary,'Content-Type: '+type,'Content-Disposition: attachment; filename="'+name+'"','Content-Transfer-Encoding: base64','',data]),'--'+boundary+'--','']
+  : body;
  const mime=[...headers,...parts].join('\r\n');
  let response;try{response=await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send',{method:'POST',headers:{authorization:'Bearer '+token,'content-type':'application/json'},body:JSON.stringify({raw:base64url(encode.encode(mime))}),signal:AbortSignal.timeout(20000)});}catch{throw Object.assign(new Error('Google nevrátil potvrzení odeslání. Před opakováním zkontroluj složku Odeslané v Gmailu.'),{uncertain:true});}
  const data=await response.json().catch(()=>({}));if(response.ok&&data.id)return data.id;
