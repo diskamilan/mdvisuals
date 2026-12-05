@@ -44,6 +44,7 @@ async function addNotification(job,kind) {
 async function deliver(env,notification,selectedProvider) {
  if(selectedProvider==='gmail')return sendGmailNotification(env,notification);
  if(selectedProvider==='unconfigured')throw Object.assign(new Error('E-mailová služba čeká na aktivaci. Zpráva není odeslaná.'),{blocked:true});
+ if(notification.termsAttachment) notification={...notification,body:notification.body+'\n\nObchodní podmínky:\n\n'+notification.termsAttachment};
  if(selectedProvider==='resend') {
   let response;try{response=await fetch('https://api.resend.com/emails',{method:'POST',headers:{authorization:'Bearer '+env.RESEND_API_KEY,'content-type':'application/json','idempotency-key':'md-job-'+notification.id},body:JSON.stringify({from:'MD Visuals <kontakt@mdvisuals.cz>',to:[notification.to],reply_to:'diskamilan@gmail.com',subject:notification.subject,text:notification.body}),signal:AbortSignal.timeout(20000)});}catch{throw Object.assign(new Error('Přijetí zprávy nelze potvrdit. Zkontroluj ji u e-mailové služby před dalším odesláním.'),{uncertain:true});}
   const data=await response.json().catch(()=>({}));if(!response.ok||!data.id)throw Object.assign(new Error([401,403,422].includes(response.status)?'Odesílání není povolené. Zkontroluj účet e-mailové služby a ověření domény.':'E-mail se nepodařilo předat službě. Zkusíme ho odeslat znovu.'),{blocked:[401,403,422].includes(response.status)});return data.id;
@@ -170,7 +171,7 @@ export async function createDogOrder(env,order,context) {
  const data=validateJob({title:('Dog Shows · '+groups.join(' / ')).slice(0,160),clientName:name,email,service:'Dog Shows',status:'new',price,notes:'Fakturační údaje: '+billing+'\n'+groups.join('\n').slice(0,4000)});
  const job={...data,shortCode:true,id,version:1,dogTermsVersion,dogPhotos:photos,createdAt:now(),updatedAt:now(),accessSecret:random(),accessEpoch:crypto.randomUUID(),notifications:[]};
  await addNotification(job,'created');
- job.notifications[0].body='Potvrzujeme přijetí objednávky Dog Shows na '+photos.length+' fotografií. Celková cena je '+price+' Kč. Fakturu s údaji k převodu zašleme e-mailem. Vybrané fotografie budou dostupné po připsání platby.\n\n'+job.notifications[0].body+'\n\nObjednané fotografie:\n'+photos.map(p=>p.event+' · '+p.folder+' · '+p.name).join('\n')+'\n\nObchodní podmínky Dog Shows · '+dogTermsVersion+'\n\n'+dogTermsText;
+ job.notifications[0].body='Potvrzujeme přijetí objednávky Dog Shows na '+photos.length+' fotografií. Celková cena je '+price+' Kč. Fakturu s údaji k převodu zašleme e-mailem. Vybrané fotografie budou dostupné po připsání platby.\n\n'+job.notifications[0].body+'\n\nObjednané fotografie:\n'+photos.map(p=>p.event+' · '+p.folder+' · '+p.name).join('\n')+'\n\nObchodní podmínky jsou přiložené k tomuto e-mailu.';
  job.notifications[0].termsAttachment=dogTermsText;
  job.notifications.push({id:crypto.randomUUID(),kind:'dog-order',to:'diskamilan@gmail.com',state:'pending',createdAt:now(),attempts:0,subject:'Nová objednávka Dog Shows',body:name+' · '+email+'\nFakturační údaje: '+billing+'\nCelkem: '+price+' Kč\n'+photos.map(p=>p.event+' · '+p.folder+' · '+p.name).join('\n')+'\nZakázku najdeš v https://mdvisuals.cz/admin'});
  if(!await putJob(env,job,null)){
