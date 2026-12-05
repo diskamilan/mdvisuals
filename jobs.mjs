@@ -17,7 +17,7 @@ const key = id => JOBS+id+'.json';
 const hex = bytes => Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
 const random = () => hex(crypto.getRandomValues(new Uint8Array(32)));
 const hash = async text => hex(await crypto.subtle.digest('SHA-256',encoder.encode(text)));
-const codeFor = async job => 'MD-'+(await hash(job.accessSecret+':'+job.id)).slice(0,32).toUpperCase().match(/.{4}/g).join('-');
+const codeFor = async job => 'MD-'+(await hash(job.accessSecret+':'+job.id)).slice(0,job.shortCode?16:32).toUpperCase().match(/.{4}/g).join('-');
 const normalizeCode = code => String(code||'').toUpperCase().replace(/[\s-]/g,'');
 const sameOrigin = request => request.headers.get('origin') === new URL(request.url).origin;
 async function provider(env){if(env.JOB_EMAIL_PROVIDER==='gmail')return (await gmailStatus(env)).connected?'gmail':'unconfigured';return env.RESEND_API_KEY?'resend':env.JOB_EMAIL_PROVIDER==='cloudflare'&&env.JOB_EMAIL?.send?'cloudflare':'unconfigured';}
@@ -109,7 +109,7 @@ export async function handleJobsAdmin(request,env,url,context) {
    let old=null;try{old=await readJob(env,input.id);}catch(error){if(error.status!==404)throw error;}
    if(input.import&&old)return reply({job:adminJob(old.job),imported:false});
    if(old&&old.job.version!==input.version)throw fail('Zakázku změnilo jiné okno. Obnov přehled před dalším uložením.',409);
-   const created=!old;const changedEmail=old&&old.job.email!==data.email;const job={...(old?.job||{}),...data,id:input.id,version:(old?.job.version||0)+1,createdAt:old?.job.createdAt||(input.import&&/^\d{4}-\d{2}-\d{2}T/.test(input.createdAt||'')?input.createdAt:now()),updatedAt:now(),accessSecret:created||changedEmail?random():old.job.accessSecret,accessEpoch:created||changedEmail?crypto.randomUUID():old.job.accessEpoch,notifications:old?.job.notifications||[]};
+   const created=!old;const changedEmail=old&&old.job.email!==data.email;const job={...(old?.job||{}),...data,shortCode:old ? !!old.job.shortCode : true,id:input.id,version:(old?.job.version||0)+1,createdAt:old?.job.createdAt||(input.import&&/^\d{4}-\d{2}-\d{2}T/.test(input.createdAt||'')?input.createdAt:now()),updatedAt:now(),accessSecret:created||changedEmail?random():old.job.accessSecret,accessEpoch:created||changedEmail?crypto.randomUUID():old.job.accessEpoch,notifications:old?.job.notifications||[]};
    if(changedEmail)for(const n of job.notifications)if(n.state!=='sent'){n.state='cancelled';delete n.body;}
    if(job.notifications.filter(n=>n.state==='pending'||n.state==='blocked').length>=200)throw fail('Nejdřív vyřiď čekající e-maily této zakázky.',409);
    if(!input.import){if(created)await addNotification(job,'created');else if(changedEmail)await addNotification(job,'access');else if(old.job.status!==job.status)await addNotification(job,'status');}
@@ -148,7 +148,7 @@ export async function handleClientApi(request,env,url) {
   if(request.method!=='GET'&&!sameOrigin(request))throw fail('Přihlaste se přímo na webu MD Visuals.',403);
   if(url.pathname==='/api/client-login'&&request.method==='POST') {
    const ip=request.headers.get('cf-connecting-ip')||'unknown';for(const [k,v]of attempts)if(v.until<Date.now())attempts.delete(k);if(attempts.size>5000)attempts.delete(attempts.keys().next().value);let rate=attempts.get(ip);if(rate?.count>=10)throw fail('Příliš mnoho pokusů. Zkuste to za deset minut.',429);rate=rate||{count:0,until:Date.now()+600000};rate.count++;attempts.set(ip,rate);
-   const input=await readJson(request,2048);const code=normalizeCode(input.code);if(!/^MD[A-F0-9]{32}$/.test(code))throw fail('Přístupový kód nesouhlasí. Zkopírujte celý kód z e-mailu.',401);
+   const input=await readJson(request,2048);const code=normalizeCode(input.code);if(!/^MD(?:[A-F0-9]{16}|[A-F0-9]{32})$/.test(code))throw fail('Přístupový kód nesouhlasí. Zkopírujte celý kód z e-mailu.',401);
    const found=await env.MEDIA.get(ACCESS+await hash(code)+'.json');if(!found)throw fail('Přístupový kód nesouhlasí nebo už neplatí.',401);const access=await found.json();const {job}=await readJob(env,access.jobId);if(access.epoch!==job.accessEpoch)throw fail('Tento přístupový kód už neplatí.',401);
    const payload=[job.id,job.accessEpoch,Date.now()+28800000,random()].join('.');const value=payload+'.'+await signature(job.accessSecret,payload);attempts.delete(ip);return reply({ok:true},200,{'set-cookie':`${COOKIE}=${value}; Path=/; Max-Age=28800; HttpOnly; Secure; SameSite=Strict`});
   }
@@ -168,7 +168,7 @@ export async function createDogOrder(env,order,context) {
  const {id,name,email,billing,photos,price}=order;
  const groups=[...new Set(photos.map(p=>p.event+' · '+p.folder))];
  const data=validateJob({title:('Dog Shows · '+groups.join(' / ')).slice(0,160),clientName:name,email,service:'Dog Shows',status:'new',price,notes:'Fakturační údaje: '+billing+'\n'+groups.join('\n').slice(0,4000)});
- const job={...data,id,version:1,dogTermsVersion,dogPhotos:photos,createdAt:now(),updatedAt:now(),accessSecret:random(),accessEpoch:crypto.randomUUID(),notifications:[]};
+ const job={...data,shortCode:true,id,version:1,dogTermsVersion,dogPhotos:photos,createdAt:now(),updatedAt:now(),accessSecret:random(),accessEpoch:crypto.randomUUID(),notifications:[]};
  await addNotification(job,'created');
  job.notifications[0].body='Potvrzujeme přijetí objednávky Dog Shows na '+photos.length+' fotografií. Celková cena je '+price+' Kč. Fakturu s údaji k převodu zašleme e-mailem. Vybrané fotografie budou dostupné po připsání platby.\n\n'+job.notifications[0].body+'\n\nObjednané fotografie:\n'+photos.map(p=>p.event+' · '+p.folder+' · '+p.name).join('\n')+'\n\nObchodní podmínky Dog Shows · '+dogTermsVersion+'\n\n'+dogTermsText;
  job.notifications[0].termsAttachment=dogTermsText;
