@@ -133,7 +133,7 @@ export async function handleJobsAdmin(request,env,url,context) {
   if(action==='job-invoice'&&request.method==='POST'){
    const length=Number(request.headers.get('content-length'));if(!Number.isInteger(length)||length<5||length>5*1024*1024)throw fail('Faktura musí být PDF do 5 MB.',413);
    const bytes=new Uint8Array(await request.arrayBuffer());if(bytes.length!==length||new TextDecoder().decode(bytes.slice(0,5))!=='%PDF-')throw fail('Vyber platný PDF soubor.');
-   const invoiceKey='private-invoices/'+id+'/'+crypto.randomUUID()+'.pdf';await env.MEDIA.put(invoiceKey,bytes,{httpMetadata:{contentType:'application/pdf'}});return reply({invoiceKey});
+   const invoiceKey='private-invoices/'+id+'/'+crypto.randomUUID()+'.pdf';try{await env.MEDIA.put(invoiceKey,bytes,{httpMetadata:{contentType:'application/pdf'}});}catch(error){console.error('Invoice storage failed',error);throw fail('Fakturu se nepodařilo uložit do úložiště.',503);}return reply({invoiceKey});
   }
   if(action==='job-files'&&request.method==='GET')return reply({files:await jobFiles(env,job,true)});
   if(action==='job-file'&&request.method==='GET')return serveFile(env,id,url.searchParams.get('file'),url.searchParams.get('preview')==='1',job.dogPhotos);
@@ -146,7 +146,7 @@ export async function handleJobsAdmin(request,env,url,context) {
    const fileId=crypto.randomUUID();await env.MEDIA.put(FILES+id+'/'+fileId,bytes,{httpMetadata:{contentType:'application/octet-stream'},customMetadata:{name,type:preview?type:'application/octet-stream',preview:String(preview)}});return reply({ok:true,fileId});
   }
   throw fail('Neplatný požadavek.',405);
- } catch(error){return reply({error:error.status?error.message:'Operaci se nepodařilo dokončit. Uložené údaje zůstávají zachované.'},error.status||503);}
+ } catch(error){console.error('Job operation failed',error);return reply({error:error.status?error.message:'Operaci se nepodařilo dokončit. Uložené údaje zůstávají zachované.'},error.status||503);}
 }
 async function signature(secret,payload) {const key=await crypto.subtle.importKey('raw',encoder.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);return hex(await crypto.subtle.sign('HMAC',key,encoder.encode(payload)));}
 async function clientJob(request,env) {
