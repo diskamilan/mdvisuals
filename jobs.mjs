@@ -34,12 +34,21 @@ async function putJob(env,job,etag) {return env.MEDIA.put(key(job.id),JSON.strin
 async function mutateJob(env,id,fn) {for(let n=0;n<6;n++){const {job,etag}=await readJob(env,id);await fn(job);if(await putJob(env,job,etag))return job;}throw fail('Zakázku právě mění jiné okno. Obnov přehled a zkus to znovu.',409);}
 function adminJob(job){const {accessSecret,notifications,...data}=job;return {...data,notifications:notifications.map(({id,kind,state,createdAt,sentAt,error,to})=>({id,kind,state,createdAt,sentAt,error,to}))};}
 async function indexAccess(env,job){const digest=await hash(normalizeCode(await codeFor(job)));await env.MEDIA.put(ACCESS+digest+'.json',JSON.stringify({jobId:job.id,epoch:job.accessEpoch}));}
-async function addNotification(job,kind) {
+async function addNotification(job,kind,invoiceKey) {
  const code=await codeFor(job);const label=LABELS[job.status];const intro=kind==='created'?'Potvrzujeme založení vaší zakázky.':kind==='files'?'Ve vaší klientské galerii jsou připravené soubory.':kind==='access'?'Posíláme vám přístup do klientské galerie.':'Stav vaší zakázky se změnil.';
  const subject=kind==='created'?'Potvrzení zakázky':kind==='files'?'Soubory k zakázce':kind==='access'?'Přístup ke klientské galerii':'Změna stavu zakázky';
- job.notifications.push({id:crypto.randomUUID(),kind,to:job.email,state:'pending',createdAt:now(),attempts:0,subject:`MD Visuals · ${subject} · ${job.title}`,body:`Dobrý den, ${job.clientName},\n\n${intro}\n\nZakázka: ${job.title}\nStav: ${label}${job.dueDate?'\nTermín: '+job.dueDate.split('-').reverse().join('. '):''}\n\nVaše zakázka na jednom místě:\nhttps://mdvisuals.cz/#klientska-zona\n\nPřístupový kód: ${code}\n\nKód uchovejte v soukromí. V galerii najdete stav zakázky a soubory, jakmile je pro vás připravím.\n\nMáte-li dotaz, odpovězte přímo na tento e-mail.\n\nMilan Diška · MD Visuals\ndiskamilan@gmail.com\nhttps://mdvisuals.cz/`});
+ const notification={id:crypto.randomUUID(),kind,to:job.email,state:'pending',createdAt:now(),attempts:0,subject:`MD Visuals · ${subject} · ${job.title}`,body:`Dobrý den, ${job.clientName},\n\n${intro}\n\nZakázka: ${job.title}\nStav: ${label}${job.dueDate?'\nTermín: '+job.dueDate.split('-').reverse().join('. '):''}\n\nVaše zakázka na jednom místě:\nhttps://mdvisuals.cz/#klientska-zona\n\nPřístupový kód: ${code}\n\nKód uchovejte v soukromí. V galerii najdete stav zakázky a soubory, jakmile je pro vás připravím.\n\nMáte-li dotaz, odpovězte přímo na tento e-mail.\n\nMilan Diška · MD Visuals\ndiskamilan@gmail.com\nhttps://mdvisuals.cz/`};
+ if(invoiceKey){
+  notification.invoiceKey=invoiceKey;
+  notification.subject='MD Visuals · Faktura k úhradě · '+job.title;
+  const instructions='V příloze Vám zasílám fakturu k úhradě. Platební údaje a datum splatnosti najdete ve faktuře.';
+  const next=job.dogPhotos?'\n\nPo připsání platby Vám objednané fotografie zpřístupním ke stažení v klientské galerii.':'';
+  notification.body=notification.body.replace(intro,()=>instructions+next);
+ }
+ job.notifications.push(notification);
  // Keep pending messages and recent receipts; internal notes never enter client emails.
  job.notifications=job.notifications.filter(n=>n.state==='pending'||n.state==='blocked'||n.state==='uncertain'||n.state==='sending').concat(job.notifications.filter(n=>n.state==='sent'||n.state==='cancelled').slice(-30));
+ return notification.id;
 }
 async function deliver(env,notification,selectedProvider) {
  if(selectedProvider==='gmail'){
@@ -119,13 +128,19 @@ export async function handleJobsAdmin(request,env,url,context) {
    if(job.notifications.filter(n=>n.state==='pending'||n.state==='blocked').length>=200)throw fail('Nejdřív vyřiď čekající e-maily této zakázky.',409);
    if(old&&old.job.status!=='invoiced'&&data.status==='invoiced'&&!input.invoiceKey)throw fail('Pro odeslání faktury nejdřív přilož PDF.');
    if(input.invoiceKey){if(!old||data.status!=='invoiced'||!/^private-invoices\/[a-zA-Z0-9-]+\/[a-zA-Z0-9-]+\.pdf$/.test(input.invoiceKey)||!input.invoiceKey.startsWith('private-invoices/'+input.id+'/')||!await env.MEDIA.head(input.invoiceKey))throw fail('Fakturu se nepodařilo ověřit.');}
-   if(!input.import){if(created)await addNotification(job,'created');else if(changedEmail)await addNotification(job,'access');else if(old.job.status!==job.status||input.invoiceKey)await addNotification(job,'status');}
-   if(input.invoiceKey){const n=job.notifications[job.notifications.length-1];n.invoiceKey=input.invoiceKey;n.subject='MD Visuals · Faktura k úhradě · '+job.title;n.body='Dobrý den, '+job.clientName+',\n\nv příloze Vám zasílám fakturu k úhradě za objednané fotografie. Platební údaje a datum splatnosti najdete ve faktuře.\n\nPo připsání platby Vám objednané fotografie zpřístupním ke stažení v klientské galerii.\n\n'+n.body.replace(/^Dobrý den, [^\n]*\n\n/,'');}
+   let invoiceNotificationId;
+   if(input.invoiceKey&&!input.import){
+    invoiceNotificationId=await addNotification(job,'invoice',input.invoiceKey);
+   }else if(!input.import){
+    if(created)await addNotification(job,'created');
+    else if(changedEmail)await addNotification(job,'access');
+    else if(old.job.status!==job.status)await addNotification(job,'status');
+   }
    if(!await putJob(env,job,old?.etag))throw fail('Zakázku změnilo jiné okno. Obnov přehled.',409);
    await indexAccess(env,job); // Index after commit; cannot grant access before the job exists.
    // Mail runs in the request so the response can report the provider result honestly.
    await sendPending(env,job.id).catch(()=>{});
-   return reply({job:adminJob((await readJob(env,job.id)).job),created,emailProvider:await provider(env)});
+   return reply({job:adminJob((await readJob(env,job.id)).job),created,invoiceNotificationId,emailProvider:await provider(env)});
   }
   const {job}=await readJob(env,id);
   if(action==='job-access'&&request.method==='POST') {const input=await readJson(request);if(input.rotate){const oldDigest=await hash(normalizeCode(await codeFor(job)));const changed=await mutateJob(env,id,async j=>{j.accessSecret=random();j.accessEpoch=crypto.randomUUID();j.version++;for(const n of j.notifications)if(n.state!=='sent'){n.state='cancelled';delete n.body;}await addNotification(j,'access');});await indexAccess(env,changed);await env.MEDIA.delete(ACCESS+oldDigest+'.json');await sendPending(env,id).catch(()=>{});const final=(await readJob(env,id)).job;return reply({code:await codeFor(final),job:adminJob(final)});}await indexAccess(env,job);return reply({code:await codeFor(job)});}
