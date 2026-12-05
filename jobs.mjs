@@ -7,7 +7,7 @@ const FILES = 'private-job-files/';
 const ID = /^[a-zA-Z0-9-]{8,80}$/;
 const MAX_FILE = 25 * 1024 * 1024;
 const COOKIE = '__Host-md-client';
-const LABELS = {new:'Nová zakázka',agreed:'Domluveno s klientem',scheduled:'Termín potvrzen',active:'Probíhá focení / realizace',editing:'Zpracování',review:'Předáno klientovi',invoiced:'Faktura odeslána',paid:'Faktura zaplacena'};
+const LABELS = {new:'Nová zakázka',agreed:'Domluveno s klientem',scheduled:'Termín potvrzen',active:'Probíhá focení / realizace',editing:'Zpracování',review:'Předáno klientovi',invoiced:'Faktura odeslána',paid:'Faktura zaplacena',cancelled:'Zrušená zakázka'};
 const attempts = new Map();
 const encoder = new TextEncoder();
 const reply = (data,status=200,extra={}) => new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'private, no-store','x-content-type-options':'nosniff',...extra}});
@@ -156,6 +156,7 @@ export async function handleClientApi(request,env,url) {
   const job=await clientJob(request,env);if(!job)throw fail('Pro otevření zakázky zadejte přístupový kód.',401);
   if(url.pathname==='/api/client-job'&&request.method==='GET')return reply({job:{title:job.title,status:job.dogPhotos&&job.status==='new'?'Čeká na fakturu':LABELS[job.status],service:job.service,dueDate:job.dueDate},files:await jobFiles(env,job)});
   if(url.pathname==='/api/client-file'&&request.method==='GET'){
+   if(job.status==='cancelled')throw fail('Zakázka byla zrušena.',403);
    if(job.dogPhotos&&job.status!=='paid')throw fail('Soubory budou dostupné po úhradě.',403);
    return serveFile(env,job.id,url.searchParams.get('file'),url.searchParams.get('preview')==='1',job.dogPhotos);
   }
@@ -180,6 +181,7 @@ export async function createDogOrder(env,order,context) {
 }
 
 async function jobFiles(env,job,admin=false){
+ if(!admin&&job.status==='cancelled')return [];
  if(!job.dogPhotos)return filesFor(env,job.id);
  if(!admin&&job.status!=='paid')return [];
  const selected=job.dogPhotos.map(p=>({id:p.id,name:p.folder+' / '+p.name,size:p.size,type:'image/jpeg',preview:true,dogPreview:'/api/dog-preview?id='+p.id}));
