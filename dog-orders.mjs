@@ -13,16 +13,18 @@ const attempts = new Map();
 export async function uploadDogPhoto(request,env) {
  if(request.method!=='POST'||request.headers.get('origin')!==new URL(request.url).origin)return reply({error:'Neplatný požadavek.'},403);
  const length=Number(request.headers.get('content-length'));
- if(!length||length>27*1024*1024)return reply({error:'Soubor je příliš velký.'},413);
+ if(!length||length>30*1024*1024)return reply({error:'Soubor je příliš velký.'},413);
  try {
   const form=await request.formData();
   const original=form.get('original'),preview=form.get('preview');
+  const detail=form.get('detail');
   const id=form.get('id'),showId=form.get('showId'),date=form.get('date');
   const event=clean(form.get('event'),160),folder=clean(form.get('folder'),180),name=clean(form.get('name'),180);
   if(!uuid.test(id)||(!uuid.test(showId)&&showId!=='brno-demo')||!/^\d{4}-\d\d-\d\d$/.test(date)||!event||!folder||!name||!(original instanceof File)||!(preview instanceof File)||original.size>25*1024*1024||preview.size>1024*1024)return reply({error:'Neplatné údaje nebo soubor.'},400);
   const bytes=new Uint8Array(await original.arrayBuffer()),small=new Uint8Array(await preview.arrayBuffer());
   if(!jpeg(bytes)||!jpeg(small))return reply({error:'Pro online prodej nahraj JPG.'},415);
   if(await env.MEDIA.head(previews+id))return reply({ok:true});
+  if(detail){if(!(detail instanceof File)||detail.size>3*1024*1024)return reply({error:'Neplatný detail.'},400);const large=new Uint8Array(await detail.arrayBuffer());if(!jpeg(large))return reply({error:'Neplatný detail.'},400);await env.MEDIA.put('dog-detail/'+id,large);}
   await env.MEDIA.put(dogOriginals+id,bytes,{onlyIf:{etagDoesNotMatch:'*'},customMetadata:{name,type:'image/jpeg',preview:'true'}});
   await env.MEDIA.put(previews+id,small,{onlyIf:{etagDoesNotMatch:'*'},httpMetadata:{contentType:'image/jpeg'},customMetadata:{event,folder,name,date,showId,originalSize:String(bytes.length)}});
   return reply({ok:true});
@@ -40,7 +42,8 @@ export async function handleDogOrders(request,env,url,context) {
   if(url.pathname==='/api/dog-preview'&&request.method==='GET'){
    const id=url.searchParams.get('id');
    if(!uuid.test(id))return reply({},404);
-   const item=await env.MEDIA.get(previews+id);
+   const detail=url.searchParams.get('size')==='detail'?await env.MEDIA.get('dog-detail/'+id):null;
+   const item=detail||await env.MEDIA.get(previews+id);
    if(!item)return reply({},404);
    return new Response(item.body,{headers:{'content-type':'image/jpeg','cache-control':'public, max-age=86400','x-content-type-options':'nosniff'}});
   }

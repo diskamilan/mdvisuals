@@ -242,17 +242,20 @@ showSelect.addEventListener('change',()=>{showUploadButton.disabled=!dogShowFile
 document.getElementById('clearShowFolder').addEventListener('click',()=>{releaseDogShowPreviews();showFolderInput.value='';dogShowFiles=[];dogShowAlbums={};showAlbums.innerHTML='';showFolderStatus.textContent='Zatím není vybraná žádná složka.';showUploadButton.disabled=true;setShowStatus('')});
 async function makeDogShowVariant(file,maxEdge){const resized=await makeVariant(file,maxEdge);return resized||file}
 
-async function makePublicDogPreview(file){
+let previewLogo;
+async function makePublicDogPreview(file,maxEdge){
+ if(!previewLogo){const logo=new Image();logo.src='/assets/mdvisuals-watermark.png';await logo.decode();previewLogo=logo;}
  const image=await createImageBitmap(file);
  try{
-  const ratio=Math.min(1,800/Math.max(image.width,image.height));
+  const ratio=Math.min(1,maxEdge/Math.max(image.width,image.height));
   const canvas=document.createElement('canvas');
   canvas.width=Math.max(1,Math.round(image.width*ratio));canvas.height=Math.max(1,Math.round(image.height*ratio));
   const ctx=canvas.getContext('2d');ctx.drawImage(image,0,0,canvas.width,canvas.height);
-  ctx.fillStyle='rgba(255,255,255,.30)';ctx.strokeStyle='rgba(0,0,0,.26)';
-  ctx.font='bold '+Math.max(14,Math.round(canvas.width/32))+'px sans-serif';ctx.textAlign='center';
-  for(const y of [.24,.52,.8]){ctx.strokeText('MD VISUALS · NÁHLED',canvas.width/2,canvas.height*y);ctx.fillText('MD VISUALS · NÁHLED',canvas.width/2,canvas.height*y);}
-  return await new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error('Náhled se nepodařilo vytvořit.')),'image/jpeg',.78));
+  const width=Math.min(canvas.width*.11,canvas.height*.12*previewLogo.width/previewLogo.height);
+  const height=width*previewLogo.height/previewLogo.width;
+  ctx.globalAlpha=.36;
+  for(const [x,y] of [[.22,.31],[.74,.67]])ctx.drawImage(previewLogo,canvas.width*x-width/2,canvas.height*y-height/2,width,height);
+  return await new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error('Náhled se nepodařilo vytvořit.')),'image/jpeg',maxEdge > 1000 ? 0.89 : 0.78));
  }finally{image.close();}
 }
 const dogUploadIds=new WeakMap();
@@ -270,7 +273,7 @@ showUploadButton.addEventListener('click',async()=>{
    if(!dogUploadIds.has(file))dogUploadIds.set(file,crypto.randomUUID());
    const form=new FormData();
    for(const [key,value] of Object.entries({id:dogUploadIds.get(file),showId:show.id,date:show.startDate,event:show.name+' · '+show.city,folder,name:file.name}))form.set(key,value);
-   form.set('original',file);form.set('preview',await makePublicDogPreview(file),'nahled.jpg');
+   form.set('original',file);form.set('preview',await makePublicDogPreview(file,520),'nahled.jpg');form.set('detail',await makePublicDogPreview(file,1800),'detail.jpg');
    await siteApi(location.pathname+'?api=dog-upload',{method:'POST',body:form});
    done++;
   }
