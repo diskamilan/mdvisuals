@@ -251,9 +251,25 @@ async function makePublicDogPreview(file,maxEdge){
   const canvas=document.createElement('canvas');
   canvas.width=Math.max(1,Math.round(image.width*ratio));canvas.height=Math.max(1,Math.round(image.height*ratio));
   const ctx=canvas.getContext('2d');ctx.drawImage(image,0,0,canvas.width,canvas.height);
-  const width=Math.min(canvas.width*.11,canvas.height*.12*previewLogo.width/previewLogo.height);
+  const phase = [...file.name].reduce((sum, char) => (sum + char.charCodeAt(0)) % 23, 0) / 10;
+  for (let row = 0; row < 6; row++) {
+    ctx.beginPath();
+    for (let step = 0; step <= 85; step++) {
+      const col = step / 85;
+      const x = canvas.width * col;
+      const y = canvas.height * (1.045 - row*.195 - .12*col - .032*Math.sin(col*12 + phase + row*.8));
+      if (step === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.lineWidth = Math.max(2.4, canvas.width*.0024);
+    ctx.strokeStyle = 'rgba(15,15,15,.35)';
+    ctx.stroke();
+    ctx.lineWidth = Math.max(1.2, canvas.width*.00115);
+    ctx.strokeStyle = 'rgba(255,255,255,.40)';
+    ctx.stroke();
+  }
+  const width=Math.min(canvas.width*.135,canvas.height*.12*previewLogo.width/previewLogo.height);
   const height=width*previewLogo.height/previewLogo.width;
-  ctx.globalAlpha=.36;
+  ctx.globalAlpha=.55;
   for(const [x,y] of [[.22,.31],[.74,.67]])ctx.drawImage(previewLogo,canvas.width*x-width/2,canvas.height*y-height/2,width,height);
   return await new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error('Náhled se nepodařilo vytvořit.')),'image/jpeg',maxEdge > 1000 ? 0.89 : 0.78));
  }finally{image.close();}
