@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Odstoupit od smlouvy | MD Visuals</title><style>
+:root{color:#292b26;background:#f5f2ea;font:16px/1.6 system-ui,sans-serif}
+main{width:min(650px,calc(100% - 40px));margin:clamp(35px,8vw,95px) auto}
+h1{font-size:clamp(33px,6vw,60px);letter-spacing:-.05em;line-height:1.04}
+a{color:#385331;text-underline-offset:.2em}
+label{display:block;font-weight:650;margin-top:1rem}
+input{display:block;box-sizing:border-box;width:100%;margin-top:.25rem;padding:.65rem;background:white;border:1px solid #71816d;font:inherit}
+button{color:white;background:#405c36;border:0;padding:.8rem 1rem;margin-top:1rem;font:inherit;font-weight:700;cursor:pointer}
+button:disabled{opacity:.6;cursor:wait} :focus-visible{outline:2px solid #284829;outline-offset:3px}
+#stav:empty{display:none} #stav{padding:1rem;background:#e4e9dc}
+</style><script src="/assets/dog-withdrawal.js" defer></script></head><body><main>
+<p><a href="/dog-shows">MD Visuals · Dog Shows</a></p>
+<h1>Odstoupit od smlouvy</h1>
+<p>Tento formulář slouží k odstoupení od smlouvy o dodání digitálních fotografií z Dog Shows. Po odeslání dostanete potvrzení e-mailem.</p>
+<noscript><p>Pro online podání zapněte JavaScript nebo napište na <a href="mailto:diskamilan@gmail.com">diskamilan@gmail.com</a>.</p></noscript>
+<form id="odstoupeni" hidden>
+<label for="jmeno">Jméno a příjmení</label><input id="jmeno" name="name" autocomplete="name" maxlength="120" required>
+<label for="email">E-mail z objednávky</label><input id="email" name="email" type="email" autocomplete="email" maxlength="254" required>
+<label for="reference">Číslo objednávky nebo přístupový kód</label><input id="reference" name="reference" autocomplete="off" maxlength="100" aria-describedby="reference-help" required>
+<p id="reference-help">Číslo nebo kód najdete v potvrzení objednávky.</p>
+<p>Odesláním potvrzujete prohlášení „Odstupuji od smlouvy o poskytnutí digitálních fotografií z uvedené objednávky Dog Shows.“</p>
+<button type="submit">Potvrdit odstoupení od smlouvy</button>
+</form>
+<p id="stav" role="status" tabindex="-1"></p>
+<p>Odstoupení můžete také poslat na <a href="mailto:diskamilan@gmail.com">diskamilan@gmail.com</a>. <a href="/obchodni-podminky#odstoupeni">Podmínky a vzor odstoupení</a></p>
+</main></body></html>

@@ -124,7 +124,7 @@ export async function handleJobsAdmin(request,env,url,context) {
    if(input.import&&old)return reply({job:adminJob(old.job),imported:false});
    if(old&&old.job.version!==input.version)throw fail('Zakázku změnilo jiné okno. Obnov přehled před dalším uložením.',409);
    const created=!old;const changedEmail=old&&old.job.email!==data.email;const job={...(old?.job||{}),...data,shortCode:old ? !!old.job.shortCode : true,id:input.id,version:(old?.job.version||0)+1,createdAt:old?.job.createdAt||(input.import&&/^\d{4}-\d{2}-\d{2}T/.test(input.createdAt||'')?input.createdAt:now()),updatedAt:now(),accessSecret:created||changedEmail?random():old.job.accessSecret,accessEpoch:created||changedEmail?crypto.randomUUID():old.job.accessEpoch,notifications:old?.job.notifications||[]};
-   if(changedEmail)for(const n of job.notifications)if(n.state!=='sent'){n.state='cancelled';delete n.body;}
+   if(changedEmail)for(const n of job.notifications)if(n.state!=='sent'&&!n.kind.startsWith('withdrawal-')){n.state='cancelled';delete n.body;}
    if(job.notifications.filter(n=>n.state==='pending'||n.state==='blocked').length>=200)throw fail('Nejdřív vyřiď čekající e-maily této zakázky.',409);
    if(old&&old.job.status!=='invoiced'&&data.status==='invoiced'&&!input.invoiceKey)throw fail('Pro odeslání faktury nejdřív přilož PDF.');
    if(input.invoiceKey){if(!old||data.status!=='invoiced'||!/^private-invoices\/[a-zA-Z0-9-]+\/[a-zA-Z0-9-]+\.pdf$/.test(input.invoiceKey)||!input.invoiceKey.startsWith('private-invoices/'+input.id+'/')||!await env.MEDIA.head(input.invoiceKey))throw fail('Fakturu se nepodařilo ověřit.');}
@@ -158,7 +158,7 @@ export async function handleJobsAdmin(request,env,url,context) {
    } finally {const current=await env.MEDIA.get(lockKey);if(current&&(await current.json()).token===token)await env.MEDIA.delete(lockKey);}
   }
   const {job}=await readJob(env,id);
-  if(action==='job-access'&&request.method==='POST') {const input=await readJson(request);if(input.rotate){const oldDigest=await hash(normalizeCode(await codeFor(job)));const changed=await mutateJob(env,id,async j=>{j.accessSecret=random();j.accessEpoch=crypto.randomUUID();j.version++;for(const n of j.notifications)if(n.state!=='sent'){n.state='cancelled';delete n.body;}await addNotification(j,'access');});await indexAccess(env,changed);await env.MEDIA.delete(ACCESS+oldDigest+'.json');await sendPending(env,id).catch(()=>{});const final=(await readJob(env,id)).job;return reply({code:await codeFor(final),job:adminJob(final)});}await indexAccess(env,job);return reply({code:await codeFor(job)});}
+  if(action==='job-access'&&request.method==='POST') {const input=await readJson(request);if(input.rotate){const oldDigest=await hash(normalizeCode(await codeFor(job)));const changed=await mutateJob(env,id,async j=>{j.accessSecret=random();j.accessEpoch=crypto.randomUUID();j.version++;for(const n of j.notifications)if(n.state!=='sent'&&!n.kind.startsWith('withdrawal-')){n.state='cancelled';delete n.body;}await addNotification(j,'access');});await indexAccess(env,changed);await env.MEDIA.delete(ACCESS+oldDigest+'.json');await sendPending(env,id).catch(()=>{});const final=(await readJob(env,id)).job;return reply({code:await codeFor(final),job:adminJob(final)});}await indexAccess(env,job);return reply({code:await codeFor(job)});}
   if(action==='job-notify'&&request.method==='POST') {const input=await readJson(request);if(input.kind==='files'||input.kind==='access'){if(input.kind==='files'&&!(await filesFor(env,id)).length)throw fail('Nejdřív nahraj soubory zakázky.');await mutateJob(env,id,async j=>{if(j.notifications.some(n=>n.kind===input.kind&&['pending','blocked','sending'].includes(n.state)))return;await addNotification(j,input.kind);});}await sendPending(env,id,true).catch(()=>{});return reply({job:adminJob((await readJob(env,id)).job)});}
   if(action==='job-invoice'&&request.method==='POST'){
    const length=Number(request.headers.get('content-length'));if(!Number.isInteger(length)||length<5||length>5*1024*1024)throw fail('Faktura musí být PDF do 5 MB.',413);
@@ -185,6 +185,70 @@ async function clientJob(request,env) {
  let job;try{job=(await readJob(env,id)).job;}catch{return null;}if(job.accessEpoch!==epoch)return null;
  const expected=await signature(job.accessSecret,[id,epoch,expires,nonce].join('.'));let different=0;for(let i=0;i<64;i++)different|=sig.charCodeAt(i)^expected.charCodeAt(i);return different?null:job;
 }
+
+const withdrawalAttempts = new Map();
+
+export async function handleDogWithdrawal(request, env) {
+  try {
+    if (request.method !== 'POST') return reply({error:'Použijte formulář pro odstoupení.'}, 405);
+    if (!sameOrigin(request)) throw fail('Otevřete formulář přímo na MD Visuals.',403);
+    if (!env.MEDIA) throw fail('Formulář je dočasně nedostupný.',503);
+    const input = await readJson(request,4096);
+    const name = text(input.name,120,true);
+    const email = text(input.email,254,true).toLowerCase();
+    const reference = text(input.reference,100);
+    const received = now();
+    const ip = request.headers.get('cf-connecting-ip') || 'unknown';
+    const currentTime = Date.now();
+    for (const [key,attempt] of withdrawalAttempts) {
+      if (attempt.until <= currentTime) withdrawalAttempts.delete(key);
+    }
+    const rate = withdrawalAttempts.get(ip) || {count:0,until:currentTime+600000};
+    if (rate.count >= 10 || withdrawalAttempts.size >= 5000) throw fail('Příliš mnoho pokusů. Zkuste to za deset minut.',429);
+    rate.count++;
+    withdrawalAttempts.set(ip,rate);
+
+    let job = await clientJob(request,env);
+    if (reference) {
+      const code = normalizeCode(reference);
+      if (/^MD(?:[A-F0-9]{16}|[A-F0-9]{32})$/.test(code)) {
+        const match = await env.MEDIA.get(ACCESS+await hash(code)+'.json');
+        const access = match && await match.json();
+        job = access && (await readJob(env,access.jobId)).job;
+        if (job?.accessEpoch !== access?.epoch) job = null;
+      } else {
+        job = ID.test(reference) ? (await readJob(env,reference)).job : null;
+      }
+    }
+    const expectedEpoch = job?.accessEpoch;
+    const matchesOrder = record => record?.dogPhotos && record.email === email && record.accessEpoch === expectedEpoch;
+    if (!matchesOrder(job)) throw fail('Objednávku se nepodařilo přiřadit. Zkontrolujte kód a e-mail z objednávky.',400);
+
+    const receiptId = crypto.randomUUID();
+    const saved = await mutateJob(env,job.id,record => {
+      if (!matchesOrder(record)) throw fail('Údaje objednávky se změnily. Zkuste to znovu.',409);
+      if (record.withdrawal) return;
+      const date = new Intl.DateTimeFormat('cs-CZ',{timeZone:'Europe/Prague',dateStyle:'long',timeStyle:'long'}).format(new Date(received));
+      const declaration = 'Odstupuji od smlouvy o poskytnutí digitálních fotografií z objednávky Dog Shows.';
+      const content = ['Prohlášení: '+declaration,'Jméno: '+name,'Objednávka: '+record.id,'E-mail: '+email,'Přijato: '+date].join('\n');
+      record.withdrawal = {name,email,received,receiptId};
+      record.version++;
+      record.updatedAt = received;
+      record.notes = ('Doručeno odstoupení od smlouvy: '+date+'\n'+(record.notes || '')).slice(0,5000);
+      record.notifications.unshift(
+        {id:receiptId,kind:'withdrawal-receipt',state:'pending',to:email,createdAt:received,attempts:0,subject:'MD Visuals · Potvrzení přijetí odstoupení',body:'Potvrzujeme přijetí vašeho odstoupení.\n\n'+content},
+        {id:crypto.randomUUID(),kind:'withdrawal-owner',state:'pending',to:'diskamilan@gmail.com',createdAt:received,attempts:0,subject:'MD Visuals · Odstoupení od objednávky Dog Shows',body:content}
+      );
+    });
+    await sendPending(env,saved.id).catch(()=>{});
+    const latest = (await readJob(env,saved.id)).job;
+    const sent = latest.notifications.some(item => item.id === latest.withdrawal.receiptId && item.state === 'sent');
+    return reply({ok:true,received:latest.withdrawal.received,emailSent:sent});
+  } catch (error) {
+    return reply({error:error.status===404?'Objednávku se nepodařilo přiřadit. Zkontrolujte kód a e-mail z objednávky.':error.status?error.message:'Přijetí nelze potvrdit. Zkuste to znovu nebo napište na diskamilan@gmail.com.'},error.status===404?400:error.status||503);
+  }
+}
+
 export async function handleClientApi(request,env,url) {
  try {
   if(!env.MEDIA)throw fail('Klientská galerie je dočasně nedostupná.',503);
@@ -213,7 +277,7 @@ export async function createDogOrder(env,order,context) {
  const data=validateJob({title:('Dog Shows · '+groups.join(' / ')).slice(0,160),clientName:name,email,service:'Dog Shows',status:'new',price,notes:'Fakturační údaje: '+billing+'\n'+groups.join('\n').slice(0,4000)});
  const job={...data,shortCode:true,id,version:1,dogTermsVersion,dogPhotos:photos,createdAt:now(),updatedAt:now(),accessSecret:random(),accessEpoch:crypto.randomUUID(),notifications:[]};
  await addNotification(job,'created');
- job.notifications[0].body='Potvrzujeme přijetí objednávky Dog Shows na '+photos.length+' fotografií. Celková cena je '+price+' Kč. Fakturu s údaji k převodu zašleme e-mailem. Vybrané fotografie budou dostupné po připsání platby.\n\n'+job.notifications[0].body+'\n\nObjednané fotografie:\n'+photos.map(p=>p.event+' · '+p.folder+' · '+p.name).join('\n')+'\n\nObchodní podmínky jsou přiložené k tomuto e-mailu.';
+ job.notifications[0].body='Potvrzujeme přijetí objednávky Dog Shows na '+photos.length+' fotografií. Celková cena je '+price+' Kč. Fakturu s údaji k převodu zašleme e-mailem. Vybrané fotografie budou dostupné po připsání platby.\n\n'+job.notifications[0].body+'\n\nObjednané fotografie:\n'+photos.map(p=>p.event+' · '+p.folder+' · '+p.name).join('\n')+'\n\nČíslo objednávky: '+id+'\n\nObchodní podmínky jsou přiložené k tomuto e-mailu.';
  job.notifications[0].termsAttachment=dogTermsText;
  job.notifications.push({id:crypto.randomUUID(),kind:'dog-order',to:'diskamilan@gmail.com',state:'pending',createdAt:now(),attempts:0,subject:'Nová objednávka Dog Shows',body:name+' · '+email+'\nFakturační údaje: '+billing+'\nCelkem: '+price+' Kč\n'+photos.map(p=>p.event+' · '+p.folder+' · '+p.name).join('\n')+'\nZakázku najdeš v https://mdvisuals.cz/admin'});
  if(!await putJob(env,job,null)){

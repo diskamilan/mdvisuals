@@ -2,7 +2,7 @@ import { handlePublicPartners, handlePartnersAdmin } from './partners.mjs';
 import { handleTrialGallery } from './trial-gallery.mjs';
 import {uploadDogPhoto,handleDogOrders} from './dog-orders.mjs';
 import { handleGmailAdmin, handleGmailCallback } from './gmail.mjs';
-import { handleJobsAdmin, handleClientApi, retryJobEmails } from './jobs.mjs';
+import { handleJobsAdmin, handleClientApi, handleDogWithdrawal, retryJobEmails } from './jobs.mjs';
 const GALLERY_DEFAULT_PHOTOS = {"graphics-1":"/assets/grafika-ukazka-1.svg","graphics-2":"/assets/grafika-ukazka-2.svg","graphics-3":"/assets/grafika-ukazka-3.svg","products-1": "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=900&q=85", "products-2": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=85", "products-3": "https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&w=900&q=85", "sport-1": "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=900&q=85", "sport-2": "https://images.unsplash.com/photo-1504450758481-7338eba7524a?auto=format&fit=crop&w=900&q=85", "sport-3": "https://images.unsplash.com/photo-1531415074968-036ba1b575da?auto=format&fit=crop&w=900&q=85", "animals-1": "https://images.unsplash.com/photo-1552053831-71594a27632d?auto=format&fit=crop&w=900&q=85", "animals-2": "https://images.unsplash.com/photo-1543466835-00a7907e9de1?auto=format&fit=crop&w=900&q=85", "animals-3": "https://images.unsplash.com/photo-1537151625747-768eb6cf92b2?auto=format&fit=crop&w=900&q=85", "snowparks-1": "https://images.unsplash.com/photo-1517299321609-52687d1bc55a?auto=format&fit=crop&w=900&q=85", "snowparks-2": "https://images.unsplash.com/photo-1454496522488-7a8e488e8606?auto=format&fit=crop&w=900&q=85", "snowparks-3": "https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=900&q=85"};
 const SETTINGS_KEY = "metadata/site-photo-settings.json";
 const CATEGORY_GALLERIES_KEY = "metadata/site-category-galleries.json";
@@ -427,6 +427,7 @@ export default {
     const url = new URL(request.url);
     if (url.pathname === "/api/gmail-callback") return handleGmailCallback(request, env, url);
     if (url.pathname.startsWith("/api/client-")) return handleClientApi(request, env, url);
+    if (url.pathname === "/api/dog-withdrawal") return handleDogWithdrawal(request, env);
     if (url.pathname === "/api/boc-praha") return handleTrialGallery(request, env, url);
     if (["/api/dog-catalog","/api/dog-preview","/api/dog-order"].includes(url.pathname)) return handleDogOrders(request,env,url,context);
     if (url.pathname === "/api/contact") return handleContact(request, env);
