@@ -422,9 +422,23 @@ async function handleContact(request, env) {
   }
 }
 
+function updatedPublicPreview(pathname) {
+  const match = pathname.match(/^\/assets\/(show-dec[45](?:-small)?|boc-praha(?:-small)?)\/([\w.-]+)\.(?:webp|jpg)$/i);
+  if (!match) return null;
+  const folder = match[1].toLowerCase().replace(/^boc-praha/,'show-dec4');
+  return '/assets/gallery-proof-v2/'+folder+'/'+match[2]+'.webp';
+}
+
 export default {
   async fetch(request, env, context) {
     const url = new URL(request.url);
+    const updatedPreview = updatedPublicPreview(url.pathname);
+    if (updatedPreview && (request.method === 'GET' || request.method === 'HEAD')) {
+      const updatedUrl = new URL(updatedPreview,url);
+      const response = await env.ASSETS.fetch(new Request(updatedUrl,{method:request.method}));
+      if (!response.ok) return new Response('Náhled nebyl nalezen.',{status:404});
+      return new Response(response.body,{headers:{'content-type':'image/webp','cache-control':'no-store','x-content-type-options':'nosniff'}});
+    }
     if (url.pathname === "/api/gmail-callback") return handleGmailCallback(request, env, url);
     if (url.pathname.startsWith("/api/client-")) return handleClientApi(request, env, url);
     if (url.pathname === "/api/dog-withdrawal") return handleDogWithdrawal(request, env);

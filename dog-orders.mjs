@@ -42,6 +42,14 @@ export async function handleDogOrders(request,env,url,context) {
   if(url.pathname==='/api/dog-preview'&&request.method==='GET'){
    const id=url.searchParams.get('id');
    if(!uuid.test(id))return reply({},404);
+   const meta = (await env.MEDIA.head(previews+id))?.customMetadata;
+   if (meta?.date === '2026-12-05' && /border collie/i.test(meta.folder || '') && /^Boc_4\.12_praha(?:-\d+)?\.jpg$/i.test(meta.name || '')) {
+     const folder = url.searchParams.get('size') === 'detail' ? 'show-dec5' : 'show-dec5-small';
+     const path = '/assets/gallery-proof-v2/'+folder+'/'+encodeURIComponent(meta.name.replace(/\.jpg$/i,'.webp'));
+     const response = await env.ASSETS.fetch(new Request(new URL(path,url)));
+     if (!response.ok) return reply({},404);
+     return new Response(response.body,{headers:{'content-type':'image/webp','cache-control':'no-store','x-content-type-options':'nosniff'}});
+   }
    const detail=url.searchParams.get('size')==='detail'?await env.MEDIA.get('dog-detail/'+id):null;
    const item=detail||await env.MEDIA.get(previews+id);
    if(!item)return reply({},404);

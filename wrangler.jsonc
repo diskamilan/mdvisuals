@@ -10,7 +10,13 @@
     "run_worker_first": [
       "/admin*",
       "/api/*",
-      "/media/*"
+      "/media/*",
+      "/assets/show-dec4/*",
+      "/assets/show-dec4-small/*",
+      "/assets/show-dec5/*",
+      "/assets/show-dec5-small/*",
+      "/assets/boc-praha/*",
+      "/assets/boc-praha-small/*"
     ]
   },
   "r2_buckets": [
